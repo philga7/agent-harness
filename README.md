@@ -1,0 +1,102 @@
+# agent-harness
+
+Let different AI agents work as one team. Claude Code, the Grok Build CLI and Grok Bot (and later any
+OpenAI-compatible model) take turns on a task through a shared **MCP message bus**, each in its **own git
+worktree**, while an **orchestrator** wakes them, enforces turn order and stops runaway loops.
+
+> Status: Phase 1 (broker core). The bus, leases, worktrees, MCP server and CLI work; the adapters that
+> launch Claude Code, Grok Build and Grok Bot land in the next phases. See
+> [docs/turn-routing.md](docs/turn-routing.md) for the rules.
+
+## How it works
+
+1. `harness send --to grok-bot -m "..."` starts a **thread** and gives the first **turn** to an agent.
+2. The orchestrator claims the turn (a lease in SQLite), creates the agent's worktree on
+   `harness/<thread>/<agent>`, and wakes the agent.
+3. The agent calls `get_my_turn`, works in its worktree, and ends its turn with one `post_message` that
+   **names who goes next** (another agent, or `human`).
+4. The harness commits the agent's work, routes the turn, and repeats until an agent answers the human,
+   someone escalates, a lease times out, or the hop budget runs out.
+
+Many threads can run at once; each has its own worktrees, hop count and lease.
+
+## Install
+
+```bash
+uv tool install git+https://github.com/philga7/agent-harness   # or: uvx --from git+... harness
+cd your-repo
+harness init          # writes harness.yaml, adds .harness/ to .gitignore
+```
+
+Requires Python 3.11+ and git.
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `harness init` | Write `harness.yaml`; ignore `.harness/` |
+| `harness send --to <agent> -m "..." [--base-ref main]` | Start a thread |
+| `harness watch` | Live table of threads, turn holders, leases, hops |
+| `harness history <thread>` | Messages in a thread |
+| `harness diff <thread> --agent <agent>` | An agent's committed changes |
+| `harness approve <thread> [-m ...] [--to <agent>]` | Resume a paused or timed-out thread |
+| `harness cancel <thread>` | Take the turn back and pause |
+| `harness cleanup <thread> [--force] [--delete-branches]` | Remove worktrees (branches kept by default) |
+| `harness start [--port 8765]` | Serve MCP over HTTP and run the orchestrator |
+| `harness mcp --agent <agent>` | Serve MCP over stdio for one local agent |
+| `harness token create/revoke <agent>` | Bearer tokens for remote agents |
+
+## MCP tools
+
+| Tool | Purpose |
+| --- | --- |
+| `get_my_turn(thread_id)` | Your task, `lease_token` and worktree |
+| `post_message(thread_id, recipient, intent, payload, lease_token, branch?, artifacts?)` | End your turn and name who is next |
+| `get_thread_history(thread_id, limit=20)` | Messages, worktrees, branches, turn holder |
+| `inspect_agent_diff(thread_id, target_agent_id, stat_only=False)` | Review another agent's branch |
+| `escalate_to_human(thread_id, reason)` | Stop and ask the person |
+
+`intent` is one of `delegate`, `question`, `review`, `answer`, `escalate`. The sender is never a
+parameter: it is the identity of the connection.
+
+## Connecting agents
+
+**Claude Code (local, stdio).** The subprocess adapter passes an MCP config like this with
+`--mcp-config`, and runs Claude with `--bare` so hooks or `.mcp.json` files that another agent committed
+into the worktree are not executed:
+
+```json
+{"mcpServers": {"harness": {"type": "stdio", "command": "harness",
+  "args": ["mcp", "--agent", "claude-code", "--repo", "/path/to/repo"]}}}
+```
+
+**Grok Build CLI (local).** `grok mcp add` registers the same stdio command; runs use
+`grok -p ... --output-format json --cwd <worktree>`.
+
+**Grok Bot (remote).** Grok Bot runs on its own cloud computer, so it cannot see your worktrees or
+`localhost`:
+
+1. Expose `harness start` through a tunnel (Cloudflare Tunnel or Tailscale Funnel) and set
+   `server.public_url`. Keep `server.host` at `127.0.0.1`.
+2. `harness token create grok-bot`, then in the Grok Bot app add a custom connector, type **Remote HTTPS**,
+   URL = your public `/mcp` URL, header `Authorization: Bearer <token>`.
+3. Create a routine with a **Webhook** trigger; put its URL and key in `GROK_BOT_WEBHOOK_URL` and
+   `GROK_BOT_WEBHOOK_KEY`. The harness POSTs the thread id to wake it; Grok Bot pushes its branch to the
+   shared git remote and calls `post_message`.
+
+## Security notes
+
+* The HTTP endpoint refuses requests without a valid token, and binds to localhost by default.
+* Agent payloads are untrusted input to the next agent. Keep CLI permissions narrow.
+* `inspect_agent_diff` and all ids are validated before they reach git; git runs without a shell.
+* `harness merge` (coming) merges into a review branch or opens a PR; it never pushes to `main` by itself.
+
+## Development
+
+```bash
+uv sync
+uv run pytest
+uv run ruff check src tests && uv run ruff format --check src tests
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).

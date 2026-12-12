@@ -1,0 +1,36 @@
+# agent-harness configuration. See README.md.
+base_ref: HEAD            # resolved to a commit SHA when each thread starts
+
+limits:
+  max_hops: 10            # agent wakes per thread before pausing for a human
+  turn_timeout: 1800      # seconds a local agent may hold a turn without a heartbeat
+  callback_timeout: 3600  # seconds a remote agent may take to call back
+
+server:
+  host: 127.0.0.1         # keep local; expose through a tunnel, not 0.0.0.0
+  port: 8765
+  # public_url: https://harness.example.com/mcp   # tunnel URL given to remote agents
+
+worktree:
+  setup: []              # run when a worktree is created; paths are repo-relative, e.g.
+  #  - copy: .env
+  #  - symlink: node_modules
+
+agents:
+  claude-code:
+    adapter: subprocess
+    # --bare skips hooks and .mcp.json found in the worktree (another agent may have written them).
+    command: [claude, --bare, -p, --output-format, json, --mcp-config, "{mcp_config}",
+              --permission-mode, acceptEdits, --max-budget-usd, "5"]
+    prompt_via: stdin
+
+  grok-build:
+    adapter: subprocess
+    command: [grok, -p, "{prompt}", --output-format, json, --cwd, "{worktree}", --no-auto-update]
+    prompt_via: file
+
+  grok-bot:
+    adapter: webhook
+    url_env: GROK_BOT_WEBHOOK_URL    # "POST to" URL from the routine's Webhook section
+    key_env: GROK_BOT_WEBHOOK_KEY    # the routine's Key
+    git_remote: origin               # Grok Bot pushes harness/<thread>/grok-bot here
