@@ -243,7 +243,7 @@ def start(
         server = uvicorn.Server(uvicorn.Config(http_app(b, h), host=h, port=p, log_level="warning"))
         from .adapters import build_adapters
 
-        adapters = build_adapters(b.config, b.worktrees.repo)
+        adapters = build_adapters(b.config, b.worktrees.repo, b.worktrees)
         orch = Orchestrator(b, adapters, log=console.print)
         idle = sorted(set(b.config.agents) - set(adapters))
         if idle:
@@ -251,6 +251,12 @@ def start(
                 f"[yellow]no adapter yet for: {', '.join(idle)} (their turns stay pending)[/yellow]"
             )
         console.print(f"MCP endpoint: http://{h}:{p}/mcp  (bearer token required)")
+        if b.config.server.public_url:
+            console.print(f"public URL for remote agents: {b.config.server.public_url}")
+        elif any(a.adapter == "webhook" for a in b.config.agents.values()):
+            console.print(
+                "[yellow]server.public_url is not set: webhook agents cannot reach the bus[/yellow]"
+            )
         async with asyncio.TaskGroup() as tg:
             tg.create_task(server.serve())
             tg.create_task(orch.run())

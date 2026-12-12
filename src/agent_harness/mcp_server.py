@@ -118,6 +118,11 @@ def build_server(bus: Bus, default_agent: str | None = None) -> MCPServer:
         return diff or "(no changes)"
 
     @mcp.tool()
+    async def merge_agent_branch(thread_id: str, source_agent_id: str, ctx: Context) -> dict[str, Any]:
+        """Merge another agent's branch into your worktree (e.g. to run its tests). Local agents only."""
+        return await _guard(bus.merge_agent_branch(_caller(ctx, default_agent), thread_id, source_agent_id))
+
+    @mcp.tool()
     async def escalate_to_human(thread_id: str, reason: str, ctx: Context) -> dict[str, Any]:
         """Stop the loop and ask the human for help. Ends your turn."""
         return await _guard(bus.escalate(_caller(ctx, default_agent), thread_id, reason))
