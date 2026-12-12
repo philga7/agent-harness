@@ -12,10 +12,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .config import HarnessConfig
+from .config import HarnessConfig, WebhookAgent
 from .db import SYSTEM, Database, TurnError
 from .models import HUMAN, ID_PATTERN, Intent, LeaseMode, Message, Thread, ThreadStatus
-from .worktree import WorktreeManager
+from .worktree import GitError, UnsafeCleanup, WorktreeManager
 
 MAX_PAYLOAD = 64_000
 """Characters. Put larger content in a commit and reference it in ``artifacts``."""
@@ -136,6 +136,16 @@ class Bus:
             lease = await self.db.get_lease(thread_id)
             if lease is None or lease.agent_id != caller:
                 raise TurnError(f"{caller} does not hold the turn in {thread_id}")
+            agent_cfg = self.config.agents.get(caller)
+            if isinstance(agent_cfg, WebhookAgent):
+                # A remote agent's work arrives by git push; bring it into the local branch.
+                try:
+                    await self.worktrees.sync_from_remote(thread_id, caller, agent_cfg.git_remote)
+                except (GitError, UnsafeCleanup) as e:
+                    raise BusError(
+                        f"could not take your branch from {agent_cfg.git_remote}: {e}."
+                        " Push your work onto the branch you were given (no force-push), then post again."
+                    ) from None
             wt = Path(self.worktrees.path_for(thread_id, caller))
             if wt.exists():
                 sha = await self.worktrees.commit_all(
@@ -206,6 +216,21 @@ class Bus:
             "worktree": wt.model_dump(),
             "agents": sorted(self.config.agents),
         }
+
+    async def merge_agent_branch(self, caller: str, thread_id: str, source_agent: str) -> dict[str, Any]:
+        """Merge another agent's branch into the caller's worktree, e.g. to test its work."""
+        lease = await self.db.get_lease(thread_id)
+        if lease is None or lease.agent_id != caller:
+            raise TurnError(f"{caller} does not hold the turn in {thread_id}")
+        if isinstance(self.config.agents.get(caller), WebhookAgent):
+            raise BusError("remote agents merge with git: fetch the other agent's branch from the remote")
+        if not ID_PATTERN.fullmatch(source_agent) or source_agent == caller:
+            raise BusError(f"invalid source agent {source_agent!r}")
+        try:
+            sha = await self.worktrees.merge_into_worktree(thread_id, caller, source_agent)
+        except GitError as e:
+            raise BusError(str(e)) from None
+        return {"merged": f"harness/{thread_id}/{source_agent}", "head": sha}
 
     async def history(self, thread_id: str, limit: int = 20) -> dict[str, Any]:
         thread = await self.db.get_thread(thread_id)

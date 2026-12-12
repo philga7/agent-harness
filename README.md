@@ -4,8 +4,8 @@ Let different AI agents work as one team. Claude Code, the Grok Build CLI and Gr
 OpenAI-compatible model) take turns on a task through a shared **MCP message bus**, each in its **own git
 worktree**, while an **orchestrator** wakes them, enforces turn order and stops runaway loops.
 
-> Status: Phase 2 (local agents). Claude Code and the Grok Build CLI run as subprocess agents; the Grok
-> Bot webhook adapter lands in Phase 3. See
+> Status: Phase 3. Claude Code and the Grok Build CLI run as local subprocess agents; Grok Bot runs as a
+> remote webhook agent over a tunnel and a shared git remote. See
 > [docs/turn-routing.md](docs/turn-routing.md) for the rules.
 
 ## How it works
@@ -55,6 +55,7 @@ Requires Python 3.11+ and git.
 | `post_message(thread_id, recipient, intent, payload, lease_token, branch?, artifacts?)` | End your turn and name who is next |
 | `get_thread_history(thread_id, limit=20)` | Messages, worktrees, branches, turn holder |
 | `inspect_agent_diff(thread_id, target_agent_id, stat_only=False)` | Review another agent's branch |
+| `merge_agent_branch(thread_id, source_agent_id)` | Merge another agent's branch into your worktree (local agents) |
 | `escalate_to_human(thread_id, reason)` | Stop and ask the person |
 
 `intent` is one of `delegate`, `question`, `review`, `answer`, `escalate`. The sender is never a
@@ -80,15 +81,24 @@ lease token, plus `HARNESS_THREAD_ID`, `HARNESS_LEASE_TOKEN` and `HARNESS_WORKTR
 If its process exits without calling `post_message`, its final output goes to you as an escalation.
 
 **Grok Bot (remote).** Grok Bot runs on its own cloud computer, so it cannot see your worktrees or
-`localhost`:
+`localhost`. The harness wakes it through a routine webhook, swaps code through a shared git remote, and
+takes its reply over MCP behind a tunnel. Setup: [docs/grok-bot.md](docs/grok-bot.md).
 
-1. Expose `harness start` through a tunnel (Cloudflare Tunnel or Tailscale Funnel) and set
-   `server.public_url`. Keep `server.host` at `127.0.0.1`.
-2. `harness token create grok-bot`, then in the Grok Bot app add a custom connector, type **Remote HTTPS**,
-   URL = your public `/mcp` URL, header `Authorization: Bearer <token>`.
-3. Create a routine with a **Webhook** trigger; put its URL and key in `GROK_BOT_WEBHOOK_URL` and
-   `GROK_BOT_WEBHOOK_KEY`. The harness POSTs the thread id to wake it; Grok Bot pushes its branch to the
-   shared git remote and calls `post_message`.
+## Example: Grok Bot drafts, Claude Code reviews and tests
+
+```bash
+harness start &          # HTTP MCP on 127.0.0.1:8765, tunnelled to server.public_url
+harness send --to grok-bot --base-ref main \
+  -m "Add a /health endpoint with a test. When done, hand to claude-code for review."
+harness watch
+```
+
+1. Grok Bot gets the webhook, works on `harness/<t>/grok-bot`, pushes, and posts
+   `recipient=claude-code, intent=review`.
+2. The harness fetches Grok's branch and wakes Claude Code in its own worktree. Claude calls
+   `merge_agent_branch(source=grok-bot)`, runs the tests, and either posts `review` back to `grok-bot`
+   with fixes needed, or `answer` to `human`.
+3. You read `harness diff <t> --agent claude-code`, then `harness merge <t> --agent claude-code --into main`.
 
 ## Security notes
 

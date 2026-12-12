@@ -31,6 +31,7 @@ class UnsafeCleanup(Exception):
 class GitResult:
     stdout: str
     stderr: str
+    returncode: int = 0
 
 
 def branch_name(thread_id: str, agent_id: str) -> str:
@@ -56,7 +57,7 @@ class WorktreeManager:
             env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
         )
         out, err = await proc.communicate()
-        res = GitResult(out.decode(errors="replace"), err.decode(errors="replace"))
+        res = GitResult(out.decode(errors="replace"), err.decode(errors="replace"), proc.returncode or 0)
         if check and proc.returncode != 0:
             raise GitError(list(args), proc.returncode or -1, res.stderr)
         return res
@@ -212,8 +213,8 @@ class WorktreeManager:
             if "CONFLICT" in res.stdout or "CONFLICT" in res.stderr:
                 await self.git("merge", "--abort", cwd=where, check=False)
                 raise GitError(["merge"], 1, f"conflicts merging {branch} into {target}; merge by hand")
-            if res.stderr and "fatal" in res.stderr:
-                raise GitError(["merge"], 1, res.stderr)
+            if res.returncode != 0:
+                raise GitError(["merge"], res.returncode, res.stderr)
             return (await self.git("rev-parse", "HEAD", cwd=where)).stdout.strip()
         finally:
             if tmp is not None:
@@ -229,6 +230,80 @@ class WorktreeManager:
             elif line == f"branch refs/heads/{branch}" and path is not None:
                 return path
         return None
+
+    async def remote_url(self, remote: str) -> str:
+        if remote.startswith("-"):
+            raise ValueError(f"invalid remote {remote!r}")
+        return (await self.git("remote", "get-url", "--", remote)).stdout.strip()
+
+    async def push_thread_branches(self, thread_id: str, remote: str) -> str:
+        """Push every ``harness/<thread>/*`` branch so a remote agent can fetch them.
+
+        Returns the remote's URL. Never force-pushes: a rejected push means the remote
+        agent's branch has commits this machine has not fetched, and the turn fails.
+        """
+        url = await self.remote_url(remote)
+        prefix = f"harness/{thread_id}/"
+        branch_name(thread_id, "x")  # validates thread id
+        out = (await self.git("for-each-ref", "--format=%(refname:short)", f"refs/heads/{prefix}")).stdout
+        refs = [f"refs/heads/{b}:refs/heads/{b}" for b in out.split()]
+        if refs:
+            await self.git("push", "--porcelain", "--", remote, *refs)
+        return url
+
+    async def sync_from_remote(self, thread_id: str, agent_id: str, remote: str) -> bool:
+        """Fast-forward an agent's local branch and worktree to what it pushed.
+
+        Returns False when the remote has no such branch. Raises GitError when the
+        histories diverged (the agent must rebase onto the branch it was given).
+        """
+        branch = branch_name(thread_id, agent_id)
+        tracking = f"refs/harness-remote/{remote}/{branch}"
+        res = await self.git(
+            "fetch", "--no-tags", "--", remote, f"+refs/heads/{branch}:{tracking}", check=False
+        )
+        if res.returncode != 0:
+            if "couldn't find remote ref" in res.stderr:
+                return False
+            raise GitError(["fetch"], res.returncode, res.stderr)
+        path = self.path_for(thread_id, agent_id)
+        if path.exists():
+            if (await self.git("status", "--porcelain", cwd=path)).stdout.strip():
+                raise UnsafeCleanup(f"{path} has local changes; cannot apply the remote branch")
+            r = await self.git("merge", "--ff-only", tracking, cwd=path, check=False)
+        else:
+            r = await self.git("fetch", ".", f"{tracking}:refs/heads/{branch}", check=False)
+        if r.returncode != 0:
+            raise GitError(
+                ["merge"], 1, f"{branch} on {remote} diverged from the local branch: {r.stderr.strip()}"
+            )
+        return True
+
+    async def merge_into_worktree(self, thread_id: str, agent_id: str, source_agent: str) -> str:
+        """Merge another agent's branch into this agent's worktree (e.g. to run its tests)."""
+        path = self.path_for(thread_id, agent_id)
+        src = branch_name(thread_id, source_agent)
+        if not await self._ref_ok(src):
+            raise GitError(["merge"], 1, f"no branch {src}")
+        if (await self.git("status", "--porcelain", "--untracked-files=no", cwd=path)).stdout.strip():
+            await self.commit_all(thread_id, agent_id, f"harness: save work before merging {src}")
+        res = await self.git(
+            "-c",
+            "user.name=agent-harness",
+            "-c",
+            "user.email=agent-harness@localhost",
+            "merge",
+            "--no-edit",
+            f"refs/heads/{src}",
+            cwd=path,
+            check=False,
+        )
+        if "CONFLICT" in res.stdout or "CONFLICT" in res.stderr:
+            await self.git("merge", "--abort", cwd=path, check=False)
+            raise GitError(["merge"], 1, f"conflicts merging {src}; merge aborted")
+        if res.returncode != 0:
+            raise GitError(["merge"], res.returncode, res.stderr)
+        return (await self.git("rev-parse", "HEAD", cwd=path)).stdout.strip()
 
     async def remove(self, thread_id: str, agent_id: str, force: bool = False) -> None:
         """Remove a worktree. Refuses if it has uncommitted changes unless force.

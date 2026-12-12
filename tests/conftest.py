@@ -36,6 +36,11 @@ def repo(tmp_path: Path) -> Path:
     (r / ".gitignore").write_text(".harness/\n")
     git(r, "add", ".")
     git(r, "commit", "-q", "-m", "init")
+    # A bare "origin" stands in for GitHub: remote agents push and fetch through it.
+    origin = tmp_path / "origin.git"
+    git(tmp_path, "init", "-q", "--bare", str(origin))
+    git(r, "remote", "add", "origin", str(origin))
+    git(r, "push", "-q", "origin", "main")
     return r
 
 

@@ -75,3 +75,12 @@ When an agent posts, anything uncommitted in its worktree is committed on
 `harness/<thread>/<agent>`, the branch is attached to the message, and the commit SHA is added to
 `artifacts`. Reviewers read it with `inspect_agent_diff` (`git diff <base_sha>...<branch>`). `base_sha` is
 `base_ref` resolved when the thread starts, so it never moves.
+
+## Remote agents
+
+A webhook agent's work arrives by `git push`, not in a local worktree. When it posts, the bus first
+fetches `harness/<thread>/<agent>` from the agent's `git_remote` and fast-forwards the local branch. A
+diverged branch makes the post fail, and the agent keeps the turn. See [grok-bot.md](grok-bot.md).
+
+Local agents can pull another agent's branch into their own worktree with `merge_agent_branch` (for
+example, to run its tests). Conflicts abort the merge.
