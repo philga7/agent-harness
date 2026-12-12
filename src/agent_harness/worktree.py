@@ -1,0 +1,195 @@
+"""Git worktree lifecycle: one worktree and branch per (thread, agent).
+
+All git calls use argv lists (never a shell), and every id that reaches a ref
+or path has already passed the ``SafeId`` check in ``models``.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import shutil
+from dataclasses import dataclass
+from pathlib import Path
+
+from .config import STATE_DIR, SetupStep
+from .models import ID_PATTERN, WorktreeInfo
+
+
+class GitError(Exception):
+    def __init__(self, args: list[str], code: int, stderr: str):
+        super().__init__(f"git {' '.join(args)} failed ({code}): {stderr.strip()}")
+        self.code = code
+        self.stderr = stderr
+
+
+class UnsafeCleanup(Exception):
+    """The worktree has uncommitted changes; pass force=True to remove it anyway."""
+
+
+@dataclass(frozen=True)
+class GitResult:
+    stdout: str
+    stderr: str
+
+
+def branch_name(thread_id: str, agent_id: str) -> str:
+    for v in (thread_id, agent_id):
+        if not ID_PATTERN.fullmatch(v):
+            raise ValueError(f"unsafe id {v!r}")
+    return f"harness/{thread_id}/{agent_id}"
+
+
+class WorktreeManager:
+    def __init__(self, repo: Path, setup: list[SetupStep] | None = None):
+        self.repo = repo.resolve()
+        self.root = self.repo / STATE_DIR / "worktrees"
+        self.setup = setup or []
+
+    async def git(self, *args: str, cwd: Path | None = None, check: bool = True) -> GitResult:
+        proc = await asyncio.create_subprocess_exec(
+            "git",
+            *args,
+            cwd=str(cwd or self.repo),
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+        )
+        out, err = await proc.communicate()
+        res = GitResult(out.decode(errors="replace"), err.decode(errors="replace"))
+        if check and proc.returncode != 0:
+            raise GitError(list(args), proc.returncode or -1, res.stderr)
+        return res
+
+    async def resolve(self, ref: str) -> str:
+        """Resolve a ref to a commit SHA, so a thread's base never moves."""
+        if ref.startswith("-"):
+            raise ValueError(f"invalid ref {ref!r}")
+        out = await self.git("rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}")
+        return out.stdout.strip()
+
+    def path_for(self, thread_id: str, agent_id: str) -> Path:
+        branch_name(thread_id, agent_id)  # validates ids
+        return self.root / thread_id / agent_id
+
+    def info(self, thread_id: str, agent_id: str, base_sha: str) -> WorktreeInfo:
+        return WorktreeInfo(
+            thread_id=thread_id,
+            agent_id=agent_id,
+            path=str(self.path_for(thread_id, agent_id)),
+            branch=branch_name(thread_id, agent_id),
+            base_sha=base_sha,
+        )
+
+    async def _ref_ok(self, branch: str) -> bool:
+        proc = await asyncio.create_subprocess_exec(
+            "git", "show-ref", "--verify", "--quiet", f"refs/heads/{branch}", cwd=str(self.repo)
+        )
+        return (await proc.wait()) == 0
+
+    async def ensure(self, thread_id: str, agent_id: str, base_sha: str) -> WorktreeInfo:
+        """Create the worktree if needed. Safe to call again for an existing one."""
+        info = self.info(thread_id, agent_id, base_sha)
+        path = Path(info.path)
+        if (path / ".git").exists():
+            return info
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if await self._ref_ok(info.branch):
+            await self.git("worktree", "add", "--", str(path), info.branch)
+        else:
+            await self.git("worktree", "add", "-b", info.branch, "--", str(path), base_sha)
+        await self._bootstrap(path)
+        return info
+
+    async def _bootstrap(self, path: Path) -> None:
+        for step in self.setup:
+            rel = step.copy_ or step.symlink
+            assert rel is not None
+            src = self.repo / rel
+            dst = path / rel
+            if not src.exists():
+                continue
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            if dst.exists() or dst.is_symlink():
+                continue
+            if step.copy_:
+                if src.is_dir():
+                    shutil.copytree(src, dst, symlinks=True)
+                else:
+                    shutil.copy2(src, dst)
+            else:
+                dst.symlink_to(src)
+            await self._exclude(rel)
+
+    async def _exclude(self, rel: str) -> None:
+        """Keep bootstrapped files out of agent commits.
+
+        Git reads ``info/exclude`` only from the common git dir, so the entry applies
+        to every worktree of the repo (and the main checkout).
+        """
+        common = (await self.git("rev-parse", "--git-common-dir")).stdout.strip()
+        exclude = (self.repo / common) / "info" / "exclude"
+        exclude.parent.mkdir(parents=True, exist_ok=True)
+        lines = exclude.read_text().splitlines() if exclude.exists() else []
+        entry = "/" + rel
+        if entry not in lines:
+            exclude.write_text("\n".join([*lines, entry]) + "\n")
+
+    async def is_dirty(self, thread_id: str, agent_id: str) -> bool:
+        path = self.path_for(thread_id, agent_id)
+        res = await self.git("status", "--porcelain", cwd=path)
+        return bool(res.stdout.strip())
+
+    async def commit_all(self, thread_id: str, agent_id: str, message: str) -> str | None:
+        """Commit everything an agent left behind. Returns the new SHA, or None if clean."""
+        path = self.path_for(thread_id, agent_id)
+        if not await self.is_dirty(thread_id, agent_id):
+            return None
+        await self.git("add", "-A", cwd=path)
+        await self.git(
+            "-c",
+            "user.name=agent-harness",
+            "-c",
+            "user.email=agent-harness@localhost",
+            "commit",
+            "--no-verify",
+            "-m",
+            message,
+            cwd=path,
+        )
+        return (await self.git("rev-parse", "HEAD", cwd=path)).stdout.strip()
+
+    async def diff(self, thread_id: str, agent_id: str, base_sha: str, stat: bool = False) -> str:
+        """``git diff <base>...<branch>``: the agent's committed work since the thread began."""
+        branch = branch_name(thread_id, agent_id)
+        if not await self._ref_ok(branch):
+            raise GitError(["diff"], 1, f"no branch {branch}")
+        args = ["diff", "--no-color", "--no-ext-diff"]
+        if stat:
+            args.append("--stat")
+        args += [f"{base_sha}...refs/heads/{branch}", "--"]
+        return (await self.git(*args)).stdout
+
+    async def remove(self, thread_id: str, agent_id: str, force: bool = False) -> None:
+        """Remove a worktree. Refuses if it has uncommitted changes unless force.
+
+        The branch is always kept, so committed work is never lost here.
+        """
+        path = self.path_for(thread_id, agent_id)
+        if not path.exists():
+            return
+        if not force and await self.is_dirty(thread_id, agent_id):
+            raise UnsafeCleanup(f"{path} has uncommitted changes; use --force to discard them")
+        args = ["worktree", "remove"]
+        if force:
+            args.append("--force")
+        await self.git(*args, "--", str(path))
+
+    async def delete_branch(self, thread_id: str, agent_id: str) -> None:
+        await self.git("branch", "-D", branch_name(thread_id, agent_id))
+
+    def list_agents(self, thread_id: str) -> list[str]:
+        d = self.root / thread_id
+        if not d.is_dir():
+            return []
+        return sorted(p.name for p in d.iterdir() if (p / ".git").exists())
