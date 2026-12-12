@@ -83,7 +83,7 @@ class Orchestrator:
             output = await adapter.wake(ctx)
         except Exception as e:  # adapter crash: give the thread back to the human
             self.log(f"[{lease.thread_id}] {lease.agent_id} failed: {e}")
-            await self._fallback(lease, Intent.ESCALATE, HUMAN, f"adapter error: {e}")
+            await self._fallback(lease, Intent.ESCALATE, HUMAN, f"adapter error: {e!r}", quiet=True)
             return
         finally:
             if hb:

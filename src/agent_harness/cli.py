@@ -241,7 +241,15 @@ def start(
         h = host or b.config.server.host
         p = port or b.config.server.port
         server = uvicorn.Server(uvicorn.Config(http_app(b, h), host=h, port=p, log_level="warning"))
-        orch = Orchestrator(b, log=console.print)
+        from .adapters import build_adapters
+
+        adapters = build_adapters(b.config, b.worktrees.repo)
+        orch = Orchestrator(b, adapters, log=console.print)
+        idle = sorted(set(b.config.agents) - set(adapters))
+        if idle:
+            console.print(
+                f"[yellow]no adapter yet for: {', '.join(idle)} (their turns stay pending)[/yellow]"
+            )
         console.print(f"MCP endpoint: http://{h}:{p}/mcp  (bearer token required)")
         async with asyncio.TaskGroup() as tg:
             tg.create_task(server.serve())
@@ -251,6 +259,28 @@ def start(
         _run(repo, go)
     except KeyboardInterrupt:
         pass
+
+
+@app.command()
+def merge(
+    thread_id: str,
+    agent: Annotated[str, typer.Option("--agent", help="Agent whose branch to merge.")],
+    into: Annotated[
+        str | None, typer.Option("--into", help="Target branch (default: the thread's base_ref).")
+    ] = None,
+    repo: RepoOpt = Path("."),
+) -> None:
+    """Merge an agent's branch into a local branch after review. Never pushes."""
+
+    async def go(b: Bus) -> str:
+        thread = await b.db.get_thread(thread_id)
+        if await b.db.get_lease(thread_id):
+            raise BusError(f"{thread_id} is running; wait for it or cancel it first")
+        target = into or thread.base_ref
+        return await b.worktrees.merge(thread_id, agent, target)
+
+    sha = _run(repo, go)
+    console.print(f"merged harness/{thread_id}/{agent} → {into or 'base'} at {sha[:10]} (not pushed)")
 
 
 @token_app.command("create")

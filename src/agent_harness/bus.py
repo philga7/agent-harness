@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .config import HarnessConfig, SubprocessAgent
+from .config import HarnessConfig
 from .db import SYSTEM, Database, TurnError
 from .models import HUMAN, ID_PATTERN, Intent, LeaseMode, Message, Thread, ThreadStatus
 from .worktree import WorktreeManager
@@ -54,8 +54,9 @@ class Bus:
         if mode is LeaseMode.ASYNC:
             own = getattr(agent, "callback_timeout", None)
             return own or self.config.limits.callback_timeout
-        own = agent.timeout if isinstance(agent, SubprocessAgent) else None
-        return own or self.config.limits.turn_timeout
+        # Sync leases are renewed by heartbeat while the process runs; the process's own
+        # wall-clock limit is SubprocessAgent.timeout, enforced by the adapter.
+        return self.config.limits.turn_timeout
 
     def _check_recipient(self, recipient: str, sender: str) -> None:
         if recipient == HUMAN:
