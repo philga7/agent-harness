@@ -4,8 +4,8 @@ Let different AI agents work as one team. Claude Code, the Grok Build CLI and Gr
 OpenAI-compatible model) take turns on a task through a shared **MCP message bus**, each in its **own git
 worktree**, while an **orchestrator** wakes them, enforces turn order and stops runaway loops.
 
-> Status: Phase 1 (broker core). The bus, leases, worktrees, MCP server and CLI work; the adapters that
-> launch Claude Code, Grok Build and Grok Bot land in the next phases. See
+> Status: Phase 2 (local agents). Claude Code and the Grok Build CLI run as subprocess agents; the Grok
+> Bot webhook adapter lands in Phase 3. See
 > [docs/turn-routing.md](docs/turn-routing.md) for the rules.
 
 ## How it works
@@ -42,6 +42,7 @@ Requires Python 3.11+ and git.
 | `harness approve <thread> [-m ...] [--to <agent>]` | Resume a paused or timed-out thread |
 | `harness cancel <thread>` | Take the turn back and pause |
 | `harness cleanup <thread> [--force] [--delete-branches]` | Remove worktrees (branches kept by default) |
+| `harness merge <thread> --agent <agent> [--into <branch>]` | Merge an agent's branch locally after review (never pushes) |
 | `harness start [--port 8765]` | Serve MCP over HTTP and run the orchestrator |
 | `harness mcp --agent <agent>` | Serve MCP over stdio for one local agent |
 | `harness token create/revoke <agent>` | Bearer tokens for remote agents |
@@ -70,8 +71,13 @@ into the worktree are not executed:
   "args": ["mcp", "--agent", "claude-code", "--repo", "/path/to/repo"]}}}
 ```
 
-**Grok Build CLI (local).** `grok mcp add` registers the same stdio command; runs use
+**Grok Build CLI (local).** Register the bus once with
+`grok mcp add harness -- harness mcp --agent grok-build --repo /path/to/repo`; runs use
 `grok -p ... --output-format json --cwd <worktree>`.
+
+Each turn, a local agent gets a prompt (see `src/agent_harness/prompt.py`) with its task, worktree and
+lease token, plus `HARNESS_THREAD_ID`, `HARNESS_LEASE_TOKEN` and `HARNESS_WORKTREE` in its environment.
+If its process exits without calling `post_message`, its final output goes to you as an escalation.
 
 **Grok Bot (remote).** Grok Bot runs on its own cloud computer, so it cannot see your worktrees or
 `localhost`:
@@ -89,7 +95,7 @@ into the worktree are not executed:
 * The HTTP endpoint refuses requests without a valid token, and binds to localhost by default.
 * Agent payloads are untrusted input to the next agent. Keep CLI permissions narrow.
 * `inspect_agent_diff` and all ids are validated before they reach git; git runs without a shell.
-* `harness merge` (coming) merges into a review branch or opens a PR; it never pushes to `main` by itself.
+* `harness merge` merges locally (in a temporary worktree when the target is not checked out), aborts on conflicts, and never pushes.
 
 ## Development
 

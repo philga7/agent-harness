@@ -170,6 +170,66 @@ class WorktreeManager:
         args += [f"{base_sha}...refs/heads/{branch}", "--"]
         return (await self.git(*args)).stdout
 
+    async def merge(self, thread_id: str, agent_id: str, target: str) -> str:
+        """Merge an agent's branch into ``target`` (a local branch). Returns the new SHA.
+
+        Fast-forwards when possible, else makes a merge commit. Runs in a temporary
+        worktree when ``target`` is not checked out, so the user's checkout is untouched;
+        if it is checked out, that checkout must be clean. Conflicts abort the merge.
+        """
+        branch = branch_name(thread_id, agent_id)
+        if target.startswith("-") or target in ("HEAD", ""):
+            raise ValueError(f"--into must name a local branch, not {target!r}")
+        if not await self._ref_ok(target):
+            raise GitError(["merge"], 1, f"no local branch {target!r}")
+        if not await self._ref_ok(branch):
+            raise GitError(["merge"], 1, f"no branch {branch}")
+        checked_out = await self._checkout_of(target)
+        tmp = None
+        if checked_out is None:
+            tmp = self.root / "_merge" / f"{thread_id}-{agent_id}"
+            tmp.parent.mkdir(parents=True, exist_ok=True)
+            await self.git("worktree", "add", "--", str(tmp), target)
+            where = tmp
+        else:
+            where = checked_out
+            if (await self.git("status", "--porcelain", "--untracked-files=no", cwd=where)).stdout.strip():
+                raise UnsafeCleanup(f"{where} has uncommitted changes; commit or stash them first")
+        try:
+            res = await self.git(
+                "-c",
+                "user.name=agent-harness",
+                "-c",
+                "user.email=agent-harness@localhost",
+                "merge",
+                "--no-edit",
+                "-m",
+                f"Merge {branch} (harness thread {thread_id})",
+                f"refs/heads/{branch}",
+                cwd=where,
+                check=False,
+            )
+            if "CONFLICT" in res.stdout or "CONFLICT" in res.stderr:
+                await self.git("merge", "--abort", cwd=where, check=False)
+                raise GitError(["merge"], 1, f"conflicts merging {branch} into {target}; merge by hand")
+            if res.stderr and "fatal" in res.stderr:
+                raise GitError(["merge"], 1, res.stderr)
+            return (await self.git("rev-parse", "HEAD", cwd=where)).stdout.strip()
+        finally:
+            if tmp is not None:
+                await self.git("worktree", "remove", "--force", "--", str(tmp), check=False)
+
+    async def _checkout_of(self, branch: str) -> Path | None:
+        """The worktree (including the main checkout) that has ``branch`` checked out."""
+        out = (await self.git("worktree", "list", "--porcelain")).stdout
+        path = None
+        for line in out.splitlines():
+            if line.startswith("worktree "):
+                path = Path(line[len("worktree ") :])
+            elif line == f"branch refs/heads/{branch}" and path is not None:
+                return path
+        return None
+
     async def remove(self, thread_id: str, agent_id: str, force: bool = False) -> None:
         """Remove a worktree. Refuses if it has uncommitted changes unless force.
 

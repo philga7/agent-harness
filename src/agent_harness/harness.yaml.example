@@ -19,15 +19,22 @@ worktree:
 agents:
   claude-code:
     adapter: subprocess
-    # --bare skips hooks and .mcp.json found in the worktree (another agent may have written them).
-    command: [claude, --bare, -p, --output-format, json, --mcp-config, "{mcp_config}",
-              --permission-mode, acceptEdits, --max-budget-usd, "5"]
+    # --bare skips hooks and .mcp.json found in the worktree (another agent may have written them)
+    # and needs ANTHROPIC_API_KEY. mcp__harness lets Claude call the bus without a prompt.
+    command: [claude, --bare, -p, --output-format, json,
+              --mcp-config, "{mcp_config}", --allowedTools, "mcp__harness",
+              --permission-mode, acceptEdits, --permission-prompts, none,
+              --max-budget-usd, "5"]
     prompt_via: stdin
+    timeout: 1800
 
   grok-build:
     adapter: subprocess
-    command: [grok, -p, "{prompt}", --output-format, json, --cwd, "{worktree}", --no-auto-update]
+    # Register the bus once:  grok mcp add harness -- harness mcp --agent grok-build --repo <repo>
+    command: [grok, -p, "Read your task in {prompt_file} and do it.", --output-format, json,
+              --cwd, "{worktree}", --no-auto-update]
     prompt_via: file
+    timeout: 1800
 
   grok-bot:
     adapter: webhook
