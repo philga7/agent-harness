@@ -4,6 +4,26 @@ Binding choices for agent-harness. Newest first. Each entry has **Decision**, **
 out**. When one of these changes, update this file in the same change as [ROADMAP.md](ROADMAP.md) and Jira.
 The target is [VISION.md](VISION.md). Turn-routing rules in detail are in [turn-routing.md](turn-routing.md).
 
+## 2026-12-13 — main requires CI, applied by Phil (COMMS-16)
+
+**Decision:** `main` is protected by the repository ruleset **main requires CI**, checked in at
+`.github/rulesets/main-requires-ci.json`: a squash-merged PR is the only way onto `main`, with **Lint and test
+(py3.11)**, **Lint and test (py3.13)** and **PR title** green (GitHub Actions, `integration_id` 15368), 0
+required approvals (stale approvals dismissed on push), and no force-push or deletion. Bypass actors are
+exactly the admin role in `pull_request` mode and DeployKey in `always` mode, for the COMMS-8 release key.
+DeployKey covers every deploy key and every rule, so the release key stays the only write deploy key.
+`scripts/apply-repo-settings.sh` is dry-run by default; only Phil runs it with `--apply`, which creates the
+ruleset if missing, otherwise updates it, and sets squash defaults to PR title / PR body. Phil took every
+default in the grill on Dec 13, 2026.
+
+**Why:** Parity with informed-news, whose `main` has the same ruleset. Before COMMS-16, `main` had no
+protection, so a direct push was possible. The deploy-key bypass is the only way the release job can push its
+release commit on a personal-account repo, where the GitHub Actions app cannot be a bypass actor.
+
+**What it rules out:** Direct pushes to `main`, merge commits and rebase merges, bot, GitHub App or user
+bypass actors, agents applying repository settings or using a bypass, and renaming a CI job without updating
+the ruleset in the same change.
+
 ## 2026-12-13 — Ship one part at a time (COMMS-15)
 
 **Decision:** Repo setup for the ship loop is split into parts, and each part is one ticket and one PR, filed
