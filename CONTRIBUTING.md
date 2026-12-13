@@ -107,8 +107,9 @@ config in `[tool.semantic_release]` in `pyproject.toml`, tool pinned in the `dev
    | `fix`, `perf` | patch | patch |
    | only `docs`, `chore`, `ci`, `test`, `style`, `build`, `refactor`, `revert` | no release | no release |
 
-3. When there is a bump, it sets `project.version` in `pyproject.toml`, runs `uv lock` so `uv.lock` matches
-   (CI runs `uv sync --locked`), updates `CHANGELOG.md`, commits those three files as
+3. When there is a bump, it sets `project.version` in `pyproject.toml`, runs `uv lock && git add uv.lock` so
+   `uv.lock` matches (CI runs `uv sync --locked`; staging it in the build command, not listing it in `assets`,
+   keeps it off the GitHub Release), updates `CHANGELOG.md`, commits those three files as
    `chore(release): <version> [skip ci]`, tags `v<version>`, pushes both, and creates the GitHub Release.
 
 **0.x rule.** `major_on_zero = false`: while the version is 0.x, a breaking change bumps the minor version,

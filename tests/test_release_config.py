@@ -56,9 +56,10 @@ def test_release_config_basics():
 
 def test_release_commit_carries_changelog_pyproject_and_lock():
     sr = _sr()
-    # version_toml stamps pyproject.toml and the changelog is committed by default; uv.lock must be listed.
-    assert "uv.lock" in sr["assets"]
-    assert "uv lock" in sr["build_command"]
+    # version_toml stamps pyproject.toml and the changelog is committed by default. uv.lock is staged by the
+    # build command, not listed in `assets`, because `assets` are also uploaded to the GitHub Release.
+    assert sr.get("assets", []) == []
+    assert sr["build_command"] == "uv lock && git add uv.lock"
 
 
 def test_release_never_publishes_to_pypi_or_attaches_files():
