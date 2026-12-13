@@ -52,9 +52,9 @@ major_on_zero = false
 tag_format = "v{version}"
 commit_parser = "conventional"
 commit_message = "chore(release): {version} [skip ci]"
-# Keep uv.lock's own version in step with pyproject so `uv sync --locked` passes after a release.
-build_command = "uv lock"
-assets = ["uv.lock"]
+# Keep uv.lock's own version in step with pyproject so `uv sync --locked` passes after a release. Stage it
+# here rather than listing it in `assets`: python-semantic-release also uploads `assets` to the GitHub Release.
+build_command = "uv lock && git add uv.lock"
 
 [tool.semantic_release.branches.main]
 match = "main"

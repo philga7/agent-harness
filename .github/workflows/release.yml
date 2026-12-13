@@ -29,6 +29,17 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Without the key, checkout silently falls back to GITHUB_TOKEN over HTTPS and the ruleset rejects the
+      # release push. Fail first, with a clear message. Only whether the secret is set is read here.
+      - name: Require the release deploy key
+        env:
+          RELEASE_DEPLOY_KEY_SET: ${{ secrets.RELEASE_DEPLOY_KEY != '' }}
+        run: |
+          if [ "$RELEASE_DEPLOY_KEY_SET" != "true" ]; then
+            echo "::error::RELEASE_DEPLOY_KEY is not available to this workflow. Add it as a repository Actions secret (not an environment, Dependabot or Codespaces secret)."
+            exit 1
+          fi
+
       # The "main requires CI" ruleset rejects direct pushes to main. The release deploy key is the bypass
       # for this push (DeployKey, always), so the release commit and tag go out over SSH.
       - name: Checkout
@@ -36,6 +47,13 @@ jobs:
         with:
           fetch-depth: 0
           ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+
+      - name: Require an SSH origin
+        run: |
+          case "$(git remote get-url origin)" in
+            git@github.com:*) ;;
+            *) echo "::error::origin is not an SSH remote, so the release push would use the workflow token."; exit 1 ;;
+          esac
 
       - uses: astral-sh/setup-uv@v6
         with:

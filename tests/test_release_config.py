@@ -56,9 +56,10 @@ def test_release_config_basics():
 
 def test_release_commit_carries_changelog_pyproject_and_lock():
     sr = _sr()
-    # version_toml stamps pyproject.toml and the changelog is committed by default; uv.lock must be listed.
-    assert "uv.lock" in sr["assets"]
-    assert "uv lock" in sr["build_command"]
+    # version_toml stamps pyproject.toml and the changelog is committed by default. uv.lock is staged by the
+    # build command, not listed in `assets`, because `assets` are also uploaded to the GitHub Release.
+    assert sr.get("assets", []) == []
+    assert sr["build_command"] == "uv lock && git add uv.lock"
 
 
 def test_release_never_publishes_to_pypi_or_attaches_files():
@@ -117,6 +118,20 @@ def test_release_checks_out_full_history_over_ssh_deploy_key():
     runs = " ".join(s.get("run", "") for s in release["steps"])
     assert "uv run semantic-release" in runs
     assert "version" in runs
+
+
+def test_release_fails_fast_without_the_deploy_key():
+    steps = _workflow(RELEASE)["jobs"]["release"]["steps"]
+    names = [s.get("name", s.get("uses", "")) for s in steps]
+    guard = names.index("Require the release deploy key")
+    checkout = next(i for i, s in enumerate(steps) if str(s.get("uses", "")).startswith("actions/checkout@"))
+    origin = names.index("Require an SSH origin")
+    release = names.index("Release")
+    assert guard < checkout < origin < release
+    # Only a boolean reaches the shell, never the key itself.
+    assert steps[guard]["env"] == {"RELEASE_DEPLOY_KEY_SET": "${{ secrets.RELEASE_DEPLOY_KEY != '' }}"}
+    assert "exit 1" in steps[guard]["run"]
+    assert "git@github.com:" in steps[origin]["run"]
 
 
 def test_workflows_hold_no_literal_secrets():

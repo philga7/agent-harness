@@ -10,7 +10,8 @@ The target is [VISION.md](VISION.md). Turn-routing rules in detail are in [turn-
 with `uv run`) on every push to `main`, after the reusable **Pre-Release Validation** job. Config is
 `[tool.semantic_release]` in `pyproject.toml`: tag `v{version}`, `allow_zero_version = true`,
 `major_on_zero = false`, release commit `chore(release): {version} [skip ci]` carrying `pyproject.toml`,
-`uv.lock` (via `uv lock`) and `CHANGELOG.md`, squash bodies not parsed. It pushes over SSH with the
+`uv.lock` (`uv lock && git add uv.lock` as the build command, so it is not uploaded to the Release) and
+`CHANGELOG.md`, squash bodies not parsed. It pushes over SSH with the
 `RELEASE_DEPLOY_KEY` deploy key through the DeployKey bypass; `GITHUB_TOKEN` only creates the GitHub
 Release. The first release is 0.1.0, and while on 0.x a breaking change bumps minor; Phil cuts 1.0 by hand.
 A release is a tag, a changelog entry and a GitHub Release, not a deploy. Phil set 0.1.0 and

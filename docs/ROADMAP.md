@@ -17,9 +17,8 @@ choices: [DECISIONS.md](DECISIONS.md). Target: [VISION.md](VISION.md).
       the PR title check, a PR before any change, squash only) and a dry-run apply script. Jira: Done (PR #6).
       Phil applies the ruleset with `scripts/apply-repo-settings.sh --apply`.
    2. Release: python-semantic-release on merge to `main`, the release part of
-      [COMMS-8](https://informedcrew.atlassian.net/browse/COMMS-8), in the `ci(COMMS-8)` PR. Uses the
-      `RELEASE_DEPLOY_KEY` secret and the COMMS-16 DeployKey bypass. First release 0.1.0. Jira: To Do; Done
-      after the first release succeeds.
+      [COMMS-8](https://informedcrew.atlassian.net/browse/COMMS-8). Jira: Done (PR #8; v0.1.0 released
+      2026-12-13). Uses the `RELEASE_DEPLOY_KEY` secret and the COMMS-16 DeployKey bypass.
    3. **(next)** `@claude` build workflow (Small `builder-claude` tickets only). Not filed yet.
    4. Claude PR review workflow (comments only). Not filed yet.
 3. Live runs with the real `claude` and `grok` binaries and a real Grok Bot routine over the tunnel. Phil runs
@@ -29,9 +28,9 @@ choices: [DECISIONS.md](DECISIONS.md). Target: [VISION.md](VISION.md).
 
 ## All COMMS items
 
-Jira status as of 2026-12-13, checked when the COMMS-8 release PR opened (after PR #7 merged). Phil moved
-the merged items to Done after PR #4. COMMS-3 stays open for the live run, and COMMS-8 until its first release
-succeeds. COMMS-16 was filed that day and moved to Done when PR #6 merged.
+Jira status as of 2026-12-13, after v0.1.0 was released (PR #8). Phil moved the merged items to Done after
+PR #4. COMMS-3 stays open for the live run. COMMS-16 moved to Done when PR #6 merged, and COMMS-8 when the
+first release succeeded.
 
 ### Epics
 
@@ -49,7 +48,7 @@ succeeds. COMMS-16 was filed that day and moved to Done when PR #6 merged.
 |-----|------|------|-------------|--------|
 | [COMMS-6](https://informedcrew.atlassian.net/browse/COMMS-6) | COMMS-4 | Write the turn-routing state machine | Done | Yes: PR #1 |
 | [COMMS-7](https://informedcrew.atlassian.net/browse/COMMS-7) | COMMS-1 | Scaffold the repo with uv, package layout and pytest | Done | Yes: PR #1 |
-| [COMMS-8](https://informedcrew.atlassian.net/browse/COMMS-8) | COMMS-1 | Add CI, PR title check and python-semantic-release | To Do | Part: CI and PR title in PR #1; release in the `ci(COMMS-8)` PR |
+| [COMMS-8](https://informedcrew.atlassian.net/browse/COMMS-8) | COMMS-1 | Add CI, PR title check and python-semantic-release | Done | Yes: CI and PR title in PR #1; release in PR #8 (v0.1.0) |
 | [COMMS-9](https://informedcrew.atlassian.net/browse/COMMS-9) | COMMS-1 | Define Pydantic models and safe id validation | Done | Yes: PR #1 |
 | [COMMS-10](https://informedcrew.atlassian.net/browse/COMMS-10) | COMMS-1 | Build the SQLite store with turn leases and atomic claim | Done | Yes: PR #1 |
 | [COMMS-11](https://informedcrew.atlassian.net/browse/COMMS-11) | COMMS-1 | Build the worktree manager | Done | Yes: PR #1 |

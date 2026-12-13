@@ -107,8 +107,9 @@ config in `[tool.semantic_release]` in `pyproject.toml`, tool pinned in the `dev
    | `fix`, `perf` | patch | patch |
    | only `docs`, `chore`, `ci`, `test`, `style`, `build`, `refactor`, `revert` | no release | no release |
 
-3. When there is a bump, it sets `project.version` in `pyproject.toml`, runs `uv lock` so `uv.lock` matches
-   (CI runs `uv sync --locked`), updates `CHANGELOG.md`, commits those three files as
+3. When there is a bump, it sets `project.version` in `pyproject.toml`, runs `uv lock && git add uv.lock` so
+   `uv.lock` matches (CI runs `uv sync --locked`; staging it in the build command, not listing it in `assets`,
+   keeps it off the GitHub Release), updates `CHANGELOG.md`, commits those three files as
    `chore(release): <version> [skip ci]`, tags `v<version>`, pushes both, and creates the GitHub Release.
 
 **0.x rule.** `major_on_zero = false`: while the version is 0.x, a breaking change bumps the minor version,
@@ -120,8 +121,11 @@ release workflow lands cuts 0.1.0.
 out over SSH with the write deploy key in the `RELEASE_DEPLOY_KEY` secret, and the DeployKey bypass (`always`)
 lets that push through. `ignore_token_for_push = true` keeps python-semantic-release on the SSH remote;
 `GITHUB_TOKEN` (contents: write) only creates the GitHub Release. `[skip ci]` keeps the release commit from
-starting CI or another release. If the push is rejected, check the deploy key and its bypass; never use the
-admin bypass.
+starting CI or another release. The job fails before checkout if `RELEASE_DEPLOY_KEY` is not available to
+it, and before releasing if `origin` is not an SSH remote: without the key, checkout falls back to
+`GITHUB_TOKEN` over HTTPS and the ruleset rejects the push (GH013, "Changes must be made through a pull
+request"). The secret must be a repository **Actions** secret. If the push is rejected, check the deploy key
+and its bypass, then re-run the failed Release run; never use the admin bypass.
 
 **Squash bodies.** Only the squash subject (the PR title) picks the bump: `parse_squash_commits = false`, so
 `feat:` lines in the body are ignored. The one exception is a `BREAKING CHANGE:` footer in the PR body, which
