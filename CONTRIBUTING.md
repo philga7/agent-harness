@@ -42,7 +42,7 @@ merge time, not the commit lines inside the PR.
 |----|-------|
 | Make the PR title the bump you intend (`feat(COMMS-n): ...`, `fix(COMMS-n): ...`, `docs(COMMS-n): ...`) | Rely on `feat:` lines in the squash body |
 | Name every ticket key in the title's scope | Leave a key out: a multi-ticket PR squashes to one subject, so a missing key is missing from `main` |
-| Keep the squash body short | Put a skip-ci token in the squash body |
+| Keep the squash body short | Put a skip-ci token in the squash body, or in a commit message on the PR branch (on the head commit it skips PR CI) |
 
 Merge with `gh pr merge <n> --squash --subject "<PR title> (#<n>)"` so a one-commit PR still squashes to the
 checked title. Only Phil merges, or an agent on his explicit ask with checks green and no ruleset bypass.
