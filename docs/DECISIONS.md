@@ -4,6 +4,25 @@ Binding choices for agent-harness. Newest first. Each entry has **Decision**, **
 out**. When one of these changes, update this file in the same change as [ROADMAP.md](ROADMAP.md) and Jira.
 The target is [VISION.md](VISION.md). Turn-routing rules in detail are in [turn-routing.md](turn-routing.md).
 
+## 2026-12-13 — python-semantic-release, first release 0.1.0, 0.x breaking bumps minor (COMMS-8)
+
+**Decision:** `.github/workflows/release.yml` runs python-semantic-release (pinned in the `dev` group, run
+with `uv run`) on every push to `main`, after the reusable **Pre-Release Validation** job. Config is
+`[tool.semantic_release]` in `pyproject.toml`: tag `v{version}`, `allow_zero_version = true`,
+`major_on_zero = false`, release commit `chore(release): {version} [skip ci]` carrying `pyproject.toml`,
+`uv.lock` (via `uv lock`) and `CHANGELOG.md`, squash bodies not parsed. It pushes over SSH with the
+`RELEASE_DEPLOY_KEY` deploy key through the DeployKey bypass; `GITHUB_TOKEN` only creates the GitHub
+Release. The first release is 0.1.0, and while on 0.x a breaking change bumps minor; Phil cuts 1.0 by hand.
+A release is a tag, a changelog entry and a GitHub Release, not a deploy. Phil set 0.1.0 and
+`major_on_zero = false` and took every other grill default on Dec 13, 2026.
+
+**Why:** Parity with informed-news (semantic-release, deploy-key push, 0.x breaking = minor), adapted to
+Python and uv. The lock must move with the version because CI runs `uv sync --locked`.
+
+**What it rules out:** Node semantic-release here, PyPI uploads and attached dist files, tagging by hand,
+pushing the release commit with `GITHUB_TOKEN` or the admin bypass, reaching 1.0.0 automatically, and
+reading `feat:` lines in a squash body as releases.
+
 ## 2026-12-13 — "ship N" also closes the Jira tickets
 
 **Decision:** When Phil says "ship N" and an agent merges PR N, the same agent moves every COMMS key in the PR
