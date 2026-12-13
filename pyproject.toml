@@ -1,6 +1,6 @@
 [project]
 name = "agent-harness"
-version = "0.0.0"
+version = "0.1.0"
 description = "Model-agnostic orchestration harness: AI agents collaborate over an MCP message bus in isolated git worktrees"
 readme = "README.md"
 requires-python = ">=3.11"
