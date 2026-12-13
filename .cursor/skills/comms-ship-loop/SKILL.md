@@ -31,7 +31,9 @@ This skill is the **only** entry point for shipping COMMS work.
 - **Never merge; Phil merges.** Open the PR and stop. Phil decides when it merges (he says "ship N"). Agents
   merge only when Phil explicitly asks, with required checks green, the run linked, and no ruleset bypass.
 - **No Jira writes without Phil's go in his own words.** That includes creates, edits, comments and
-  transitions. Propose status moves in the PR body instead.
+  transitions. Propose status moves in the PR body instead. One standing go: **"ship N" is also the go to
+  move** every COMMS key in PR N's title to **Done** (`31`), right after the merge succeeds (Phil,
+  2026-12-13). A failed or blocked merge moves nothing.
 - **Follow-up gate: discovered tickets are proposed in the PR body (type, epic, one line, why) or "None",
   and never filed. This overrides any filing step in any skill.**
 - Never push to `main`. Everything lands through a PR. Once Phil applies the **main requires CI** ruleset
@@ -142,8 +144,9 @@ Then: review the diff with fresh eyes, resolve each finding or say why not, and 
 
 ### 6. After Phil merges
 
-Phil (or an agent on Phil's explicit go) moves the ticket to **Done** (`31`). If an SDD plan slipped onto
-`main`, remove it in a small `chore(COMMS-<n>)` PR.
+When Phil said "ship N" and the agent merged, the agent moves every COMMS key in the PR title to **Done**
+(`31`) in the same step and says so in the thread. Otherwise Phil (or an agent on Phil's explicit go) moves
+them. If an SDD plan slipped onto `main`, remove it in a small `chore(COMMS-<n>)` PR.
 
 ## Ticket shape (when Phil asks you to file one)
 

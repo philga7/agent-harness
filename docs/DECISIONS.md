@@ -4,6 +4,18 @@ Binding choices for agent-harness. Newest first. Each entry has **Decision**, **
 out**. When one of these changes, update this file in the same change as [ROADMAP.md](ROADMAP.md) and Jira.
 The target is [VISION.md](VISION.md). Turn-routing rules in detail are in [turn-routing.md](turn-routing.md).
 
+## 2026-12-13 — "ship N" also closes the Jira tickets
+
+**Decision:** When Phil says "ship N" and an agent merges PR N, the same agent moves every COMMS key in the PR
+title to Done (`31`) right after the merge succeeds. Every other Jira write still needs Phil's go in his own
+words.
+
+**Why:** Phil's call on Dec 13, 2026, after shipping PR #6: shipping a PR is the moment its work is done, so
+a separate go for the Jira move is redundant.
+
+**What it rules out:** Asking Phil a second time to close a shipped ticket, moving tickets for a merge that
+failed or was blocked, and treating "ship N" as a go for any other Jira write.
+
 ## 2026-12-13 — main requires CI, applied by Phil (COMMS-16)
 
 **Decision:** `main` is protected by the repository ruleset **main requires CI**, checked in at

@@ -19,5 +19,6 @@ Use **COMMS** only. Prefer JQL `project = COMMS`.
 - Transitions: To Do `11`, In Progress `21`, Done `31`. No In Review or Needs Phil. Never use NEWS ids (in
   NEWS, `31` is In Review and `41` is Done).
 - No Jira writes (creates, edits, comments, transitions) without Phil's go in his own words. Propose them in
-  the PR body. See `.cursor/skills/comms-ship-loop/SKILL.md`.
+  the PR body. See `.cursor/skills/comms-ship-loop/SKILL.md`. One standing go: "ship N" is also the go to
+  move every COMMS key in PR N's title to Done (`31`) once the merge succeeds.
 - Do not use NEWS, HARN, KIND, TASK or SCRUM for agent-harness work.

@@ -26,10 +26,11 @@ defaults are in `.cursor/rules/jira-comms.mdc`. This file wins over the skill wh
 * Update `docs/ROADMAP.md`, `docs/DECISIONS.md` and `docs/VISION.md` in the same PR when the change touches
   order, status, a binding choice or the target.
 * **Propose, don't file:** discovered tickets go in the PR body (type, epic, one line, why) or "None". No Jira
-  writes, transitions included, without Phil's go in his own words.
+  writes, transitions included, without Phil's go in his own words. One standing go: **"ship N" is also the go to
+  move** every COMMS key in PR N's title to Done (`31`) right after the merge succeeds.
 * **PR flow:** open the PR → review → resolve findings → Phil decides. **Never merge**; Phil merges. The one
-  exception: Phil explicitly asks an agent to merge, required checks are green, the run is linked, and no
-  ruleset bypass is used.
+  exception: Phil explicitly asks an agent to merge ("ship N"), required checks are green, the run is linked,
+  and no ruleset bypass is used. After that merge, move the PR's tickets to Done as above.
 
 ## Claude-eligible work
 
