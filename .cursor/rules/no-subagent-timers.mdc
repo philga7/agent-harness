@@ -1,0 +1,12 @@
+---
+description: Never timer-poll or sleep-wait on background Task/subagents; end the turn and resume on completion notifications.
+alwaysApply: true
+---
+
+# No subagent timers
+
+On a background `Task` / subagent (`run_in_background: true`): bookkeep, **end the turn**, resume on the
+completion notification (or a ping from Phil).
+
+Forbidden for subagent waits: `AwaitShell`, `sleep`, or short poll loops on transcripts. Allowed: close
+monitoring of hang-prone *shell* jobs (a server, a long test run), not subagents.

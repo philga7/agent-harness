@@ -20,6 +20,7 @@ spec.loader.exec_module(mod)
         "docs: readme",
         "ci: add workflow",
         "feat(COMMS-4)!: breaking",
+        "revert(COMMS-3): feat(COMMS-3): add X",
     ],
 )
 def test_good(title):
@@ -27,7 +28,15 @@ def test_good(title):
 
 
 @pytest.mark.parametrize(
-    "title", ["feat: no key", "Add stuff", "fix(core): wrong scope", "chore!: breaking without key"]
+    "title",
+    [
+        "feat: no key",
+        "Add stuff",
+        "fix(core): wrong scope",
+        "chore!: breaking without key",
+        "docs: COMMS-15 key in the subject",
+        "feat(COMMS-1): also fixes comms-2",
+    ],
 )
 def test_bad(title):
     assert mod.check(title) is not None

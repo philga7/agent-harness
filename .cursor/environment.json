@@ -1,0 +1,4 @@
+{
+  "name": "agent-harness",
+  "install": "bash .cursor/install-deps.sh"
+}

@@ -1,0 +1,23 @@
+---
+description: Jira MCP defaults for the agent-harness (COMMS) project
+alwaysApply: true
+---
+
+# Jira — COMMS only
+
+Use **COMMS** only. Prefer JQL `project = COMMS`.
+
+- **MCP**: Atlassian MCP v2 (`https://mcp.atlassian.com/v2/mcp`). Not v1.
+- **Site**: https://informedcrew.atlassian.net
+- **cloudId**: `ebcd227d-1f6d-4a54-a6d7-cfe70e377a50` (pass on every call)
+- **Project**: COMMS ("Agent Harness", team-managed)
+- **Tools**: `searchJiraIssuesUsingJql`, `getJiraIssue`, `listJiraIssueTransitions`, `transitionJiraIssue`
+  (`listJiraIssueTransitions` may need `executeRead`; find it with `discover`)
+- **Reads** return a compact view by default. Pass `view: "evidence"` or explicit `fields` (add `comment`) for
+  descriptions, labels and comments. Rich text is markdown or html, not ADF.
+- Issue types: Epic `10203`, Story `10204`, Task `10206`, Bug `10205`, Subtask `10202`
+- Transitions: To Do `11`, In Progress `21`, Done `31`. No In Review or Needs Phil. Never use NEWS ids (in
+  NEWS, `31` is In Review and `41` is Done).
+- No Jira writes (creates, edits, comments, transitions) without Phil's go in his own words. Propose them in
+  the PR body. See `.cursor/skills/comms-ship-loop/SKILL.md`.
+- Do not use NEWS, HARN, KIND, TASK or SCRUM for agent-harness work.
