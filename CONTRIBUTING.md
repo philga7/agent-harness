@@ -1,8 +1,7 @@
 # Contributing
 
 Same process as Phil's other projects: **`main` + short-lived feature branches**, Conventional Commits,
-PR CI, squash merges, and semantic-release on merge to `main` (release workflow not built yet; see
-[docs/ROADMAP.md](docs/ROADMAP.md)).
+PR CI, squash merges, and python-semantic-release on merge to `main` (see [Release](#release)).
 
 The ship ritual for a COMMS ticket is the skill at
 [`.cursor/skills/comms-ship-loop/SKILL.md`](.cursor/skills/comms-ship-loop/SKILL.md). Which tickets the
@@ -43,7 +42,7 @@ merge time, not the commit lines inside the PR.
 |----|-------|
 | Make the PR title the bump you intend (`feat(COMMS-n): ...`, `fix(COMMS-n): ...`, `docs(COMMS-n): ...`) | Rely on `feat:` lines in the squash body |
 | Name every ticket key in the title's scope | Leave a key out: a multi-ticket PR squashes to one subject, so a missing key is missing from `main` |
-| Keep the squash body short | Put a skip-ci token in the squash body |
+| Keep the squash body short | Put a skip-ci token in the squash body, or in a commit message on the PR branch (on the head commit it skips PR CI) |
 
 Merge with `gh pr merge <n> --squash --subject "<PR title> (#<n>)"` so a one-commit PR still squashes to the
 checked title. Only Phil merges, or an agent on his explicit ask with checks green and no ruleset bypass.
@@ -90,6 +89,46 @@ Agents never run `--apply`.
 scripts/apply-repo-settings.sh          # dry run: diff only
 scripts/apply-repo-settings.sh --apply  # Phil only
 ```
+
+## Release
+
+python-semantic-release runs on every push to `main` ([`.github/workflows/release.yml`](.github/workflows/release.yml),
+config in `[tool.semantic_release]` in `pyproject.toml`, tool pinned in the `dev` group).
+
+1. **Pre-Release Validation** runs first ([`pre-release-validate.yml`](.github/workflows/pre-release-validate.yml)):
+   `uv sync --locked`, ruff check, ruff format --check, pytest. It also runs on any PR that changes either
+   release workflow. The release job starts only when it is green.
+2. **Semantic Release** reads the commit subjects on `main` since the last `v*` tag and picks the bump:
+
+   | Commits since the last tag | Bump on 0.x | Bump from 1.0 on |
+   |----------------------------|-------------|------------------|
+   | breaking (`!` or a `BREAKING CHANGE:` footer) | minor | major |
+   | `feat` | minor | minor |
+   | `fix`, `perf` | patch | patch |
+   | only `docs`, `chore`, `ci`, `test`, `style`, `build`, `refactor`, `revert` | no release | no release |
+
+3. When there is a bump, it sets `project.version` in `pyproject.toml`, runs `uv lock` so `uv.lock` matches
+   (CI runs `uv sync --locked`), updates `CHANGELOG.md`, commits those three files as
+   `chore(release): <version> [skip ci]`, tags `v<version>`, pushes both, and creates the GitHub Release.
+
+**0.x rule.** `major_on_zero = false`: while the version is 0.x, a breaking change bumps the minor version,
+never to 1.0.0. Phil cuts 1.0 by hand. `allow_zero_version = true` lets the first release be 0.x. The first
+release is **0.1.0**: there are no tags yet and `main` already has `feat` commits, so the first run after the
+release workflow lands cuts 0.1.0.
+
+**The release push.** The **main requires CI** ruleset rejects direct pushes to `main`. The release job checks
+out over SSH with the write deploy key in the `RELEASE_DEPLOY_KEY` secret, and the DeployKey bypass (`always`)
+lets that push through. `ignore_token_for_push = true` keeps python-semantic-release on the SSH remote;
+`GITHUB_TOKEN` (contents: write) only creates the GitHub Release. `[skip ci]` keeps the release commit from
+starting CI or another release. If the push is rejected, check the deploy key and its bypass; never use the
+admin bypass.
+
+**Squash bodies.** Only the squash subject (the PR title) picks the bump: `parse_squash_commits = false`, so
+`feat:` lines in the body are ignored. The one exception is a `BREAKING CHANGE:` footer in the PR body, which
+still counts. Don't write that phrase at the start of a line in a PR body unless you mean it.
+
+**Release is not deploy.** A release is a version, a tag, a changelog entry and a GitHub Release. Nothing is
+built, uploaded to PyPI or attached, and nothing is deployed. Deploys and live harness runs are Phil's, by hand.
 
 ## Checks
 

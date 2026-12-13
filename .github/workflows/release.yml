@@ -1,0 +1,58 @@
+name: Release
+
+# python-semantic-release on every push to main (COMMS-8). Nothing is released when only docs, chore, ci
+# or other no-release commits landed. A release is a tag, a GitHub Release and CHANGELOG.md: it is not a
+# deploy. See CONTRIBUTING.md#release.
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Pre-Release Validation
+    permissions:
+      contents: read
+    uses: ./.github/workflows/pre-release-validate.yml
+
+  release:
+    name: Semantic Release
+    runs-on: ubuntu-latest
+    needs: validate
+    permissions:
+      contents: write
+    steps:
+      # The "main requires CI" ruleset rejects direct pushes to main. The release deploy key is the bypass
+      # for this push (DeployKey, always), so the release commit and tag go out over SSH.
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Git identity for the release commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # Bumps pyproject.toml, runs `uv lock`, writes CHANGELOG.md, commits
+      # "chore(release): <version> [skip ci]", tags v<version>, pushes over SSH, then creates the GitHub
+      # Release with GH_TOKEN. The [skip ci] commit starts no further workflow runs.
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: uv run semantic-release version

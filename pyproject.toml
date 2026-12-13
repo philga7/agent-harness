@@ -22,6 +22,7 @@ dev = [
     "pytest>=8",
     "pytest-asyncio>=0.23",
     "ruff>=0.6",
+    "python-semantic-release==10.7.0",
 ]
 
 [build-system]
@@ -42,3 +43,40 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+# COMMS-8: python-semantic-release on push to main (.github/workflows/release.yml). See CONTRIBUTING.md#release.
+[tool.semantic_release]
+version_toml = ["pyproject.toml:project.version"]
+allow_zero_version = true
+major_on_zero = false
+tag_format = "v{version}"
+commit_parser = "conventional"
+commit_message = "chore(release): {version} [skip ci]"
+# Keep uv.lock's own version in step with pyproject so `uv sync --locked` passes after a release.
+build_command = "uv lock"
+assets = ["uv.lock"]
+
+[tool.semantic_release.branches.main]
+match = "main"
+prerelease = false
+
+[tool.semantic_release.remote]
+type = "github"
+# Push the release commit and tag over the SSH remote set up by actions/checkout with RELEASE_DEPLOY_KEY.
+# GH_TOKEN is used only to create the GitHub Release; a token push would be rejected by the main ruleset.
+ignore_token_for_push = true
+
+[tool.semantic_release.commit_parser_options]
+# Squash merges: only the subject (the PR title) counts, never feat: lines in the squash body.
+parse_squash_commits = false
+
+[tool.semantic_release.changelog]
+exclude_commit_patterns = ['^chore\(release\):']
+
+[tool.semantic_release.changelog.default_templates]
+changelog_file = "CHANGELOG.md"
+
+[tool.semantic_release.publish]
+# A release is a tag and a GitHub Release only: no dist build, no PyPI, nothing attached.
+dist_glob_patterns = []
+upload_to_vcs_release = false
