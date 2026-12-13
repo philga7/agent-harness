@@ -120,8 +120,11 @@ release workflow lands cuts 0.1.0.
 out over SSH with the write deploy key in the `RELEASE_DEPLOY_KEY` secret, and the DeployKey bypass (`always`)
 lets that push through. `ignore_token_for_push = true` keeps python-semantic-release on the SSH remote;
 `GITHUB_TOKEN` (contents: write) only creates the GitHub Release. `[skip ci]` keeps the release commit from
-starting CI or another release. If the push is rejected, check the deploy key and its bypass; never use the
-admin bypass.
+starting CI or another release. The job fails before checkout if `RELEASE_DEPLOY_KEY` is not available to
+it, and before releasing if `origin` is not an SSH remote: without the key, checkout falls back to
+`GITHUB_TOKEN` over HTTPS and the ruleset rejects the push (GH013, "Changes must be made through a pull
+request"). The secret must be a repository **Actions** secret. If the push is rejected, check the deploy key
+and its bypass, then re-run the failed Release run; never use the admin bypass.
 
 **Squash bodies.** Only the squash subject (the PR title) picks the bump: `parse_squash_commits = false`, so
 `feat:` lines in the body are ignored. The one exception is a `BREAKING CHANGE:` footer in the PR body, which

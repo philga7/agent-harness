@@ -119,6 +119,20 @@ def test_release_checks_out_full_history_over_ssh_deploy_key():
     assert "version" in runs
 
 
+def test_release_fails_fast_without_the_deploy_key():
+    steps = _workflow(RELEASE)["jobs"]["release"]["steps"]
+    names = [s.get("name", s.get("uses", "")) for s in steps]
+    guard = names.index("Require the release deploy key")
+    checkout = next(i for i, s in enumerate(steps) if str(s.get("uses", "")).startswith("actions/checkout@"))
+    origin = names.index("Require an SSH origin")
+    release = names.index("Release")
+    assert guard < checkout < origin < release
+    # Only a boolean reaches the shell, never the key itself.
+    assert steps[guard]["env"] == {"RELEASE_DEPLOY_KEY_SET": "${{ secrets.RELEASE_DEPLOY_KEY != '' }}"}
+    assert "exit 1" in steps[guard]["run"]
+    assert "git@github.com:" in steps[origin]["run"]
+
+
 def test_workflows_hold_no_literal_secrets():
     for path in (RELEASE, VALIDATE):
         text = path.read_text(encoding="utf-8")
