@@ -15,7 +15,7 @@ Issues and specs for this repo live in the **COMMS** project on Jira Cloud
 - **List / search issues**: `searchJiraIssuesUsingJql`, e.g. `project = COMMS AND status != Done ORDER BY key`.
 - **Change status**: `listJiraIssueTransitions`, then `transitionJiraIssue` with `transitionId` (To Do `"11"`,
   In Progress `"21"`, Done `"31"`). Only on Phil's go in his own words; otherwise propose the move in the PR
-  body.
+  body. "ship N" is also the go to move every COMMS key in PR N's title to Done once the merge succeeds.
 - **Create, edit or comment**: only after Phil confirms the proposal in his own words. Discovered tickets
   are proposed in the PR body (type, epic, one line, why) or "None", and never filed by default.
 

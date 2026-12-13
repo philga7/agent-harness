@@ -103,3 +103,21 @@ def test_skill_and_agent_doc_links_resolve():
 
 def test_skill_links_roadmap_from_repo_root():
     assert "](../../../docs/ROADMAP.md)" in _skill()
+
+
+SHIP_RULE = '"ship N" is also the go to move'
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        SKILL,
+        ROOT / "AGENTS.md",
+        ROOT / ".cursor" / "rules" / "jira-comms.mdc",
+        ROOT / "docs" / "agents" / "issue-tracker.md",
+    ],
+)
+def test_ship_word_also_moves_jira_to_done(path):
+    """Phil, 2026-12-13: "ship N" merges the PR and moves its Jira item(s) to Done."""
+    text = " ".join(path.read_text(encoding="utf-8").split())
+    assert SHIP_RULE in text, path.relative_to(ROOT)

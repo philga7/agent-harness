@@ -14,8 +14,8 @@ choices: [DECISIONS.md](DECISIONS.md). Target: [VISION.md](VISION.md).
    ship-loop skill, ROADMAP / DECISIONS / VISION, Cursor rules and environment, agent docs. Jira: Done (PR #4).
 2. Delivery tooling for informed-news parity, each filed in Jira one at a time on Phil's go:
    1. [COMMS-16](https://informedcrew.atlassian.net/browse/COMMS-16) — main ruleset (`main` requires CI and
-      the PR title check, a PR before any change, squash only) and a dry-run apply script. Jira: To Do; PR
-      open. Phil applies the ruleset after merge.
+      the PR title check, a PR before any change, squash only) and a dry-run apply script. Jira: Done (PR #6).
+      Phil applies the ruleset with `scripts/apply-repo-settings.sh --apply`.
    2. **(next)** Release: python-semantic-release on merge to `main`, the release part of
       [COMMS-8](https://informedcrew.atlassian.net/browse/COMMS-8). Needs the `RELEASE_DEPLOY_KEY` secret and
       the COMMS-16 DeployKey bypass. Not filed separately; COMMS-8 is To Do.
@@ -29,7 +29,7 @@ choices: [DECISIONS.md](DECISIONS.md). Target: [VISION.md](VISION.md).
 ## All COMMS items
 
 Jira status as of 2026-12-13, after PR #4 merged. Phil moved the merged items to Done that day. COMMS-3 stays
-open for the live run, and COMMS-8 for the release. COMMS-16 was filed that day; it is To Do in Jira with a PR open.
+open for the live run, and COMMS-8 for the release. COMMS-16 was filed that day and moved to Done when PR #6 merged.
 
 ### Epics
 
@@ -55,6 +55,6 @@ open for the live run, and COMMS-8 for the release. COMMS-16 was filed that day;
 | [COMMS-13](https://informedcrew.atlassian.net/browse/COMMS-13) | COMMS-1 | Add CLI commands init, send, watch and cleanup | Done | Yes: PR #1 |
 | [COMMS-14](https://informedcrew.atlassian.net/browse/COMMS-14) | COMMS-1 | Test lock contention, stale tokens and worktree lifecycle | Done | Yes: PR #1 |
 | [COMMS-15](https://informedcrew.atlassian.net/browse/COMMS-15) | none | Repo setup for the ship loop (informed-news parity) | Done | Yes: PR #4 |
-| [COMMS-16](https://informedcrew.atlassian.net/browse/COMMS-16) | none | Main ruleset (informed-news parity) | To Do | No: PR open |
+| [COMMS-16](https://informedcrew.atlassian.net/browse/COMMS-16) | none | Main ruleset (informed-news parity) | Done | Yes: PR #6 |
 
 COMMS-15 and COMMS-16 have no parent epic in Jira. COMMS-4 (Phase 0) is the closest fit; that is Phil's call.
