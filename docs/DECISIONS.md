@@ -1,0 +1,103 @@
+# Decisions
+
+Binding choices for agent-harness. Newest first. Each entry has **Decision**, **Why** and **What it rules
+out**. When one of these changes, update this file in the same change as [ROADMAP.md](ROADMAP.md) and Jira.
+The target is [VISION.md](VISION.md). Turn-routing rules in detail are in [turn-routing.md](turn-routing.md).
+
+## 2026-12-13 — Ship one part at a time (COMMS-15)
+
+**Decision:** Repo setup for the ship loop is split into parts, and each part is one ticket and one PR, filed
+one at a time on Phil's go. COMMS-15 (ship-loop skill, roadmap docs, Cursor setup) is the first part. The
+main ruleset, the `@claude` build workflow, the Claude PR review workflow and the COMMS-8 release come
+after it, one at a time.
+
+**Why:** Phil's call on Dec 13, 2026. Small PRs are easier to review, and each part depends on the one
+before (the build workflow needs the skill and docs; the ruleset needs the checks it requires).
+
+**What it rules out:** One large setup PR, and filing the later parts before COMMS-15 merges.
+
+## 2026-12-13 — Builders are Phil's own Claude Code session by default (COMMS-15)
+
+**Decision:** Unless Phil names another builder, a COMMS ticket is built by Phil's own Claude Code session.
+The `@claude` GitHub builder takes only Small tickets labeled `builder-claude`, once its workflow exists.
+
+**Why:** Phil's call on Dec 13, 2026. The session has Jira and repo context the GitHub job does not.
+
+**What it rules out:** Sending tickets to `@claude` without the `builder-claude` label, and sending anything
+bigger than Small to it.
+
+## 2026-12-12 — agent-harness ships the way informed-news does (COMMS-15)
+
+**Decision:** agent-harness copies the shape of [philga7/informed-news](https://github.com/philga7/informed-news)
+for shipping: `main` plus short-lived branches, one Conventional Commit per ticket, PR title as the squash
+subject with ticket keys in the scope, CI green with a linked run, a repo-local ship-loop skill, ROADMAP /
+DECISIONS / VISION docs, and Phil merges. It is adapted to Python/uv and Jira COMMS, and it uses
+python-semantic-release instead of the Node tooling.
+
+**Why:** Phil offered his informed-news runbook on Dec 12, 2026 so both repos work the same way.
+
+**What it rules out:** A separate process for this repo, Node/TypeScript tooling here, and the informed-news
+`PRODUCT_SPEC.md` / `WHATS_NEW.md` rule, which informed-news says not to roll out to other repos yet.
+
+## 2026-12-12 — Jira key COMMS
+
+**Decision:** Work for this repo is tracked in Jira project **COMMS** ("Agent Harness") on
+informedcrew.atlassian.net. Epics COMMS-1 to COMMS-5 are the phases; tasks hang under them.
+
+**Why:** Phil created the project on Dec 12, 2026 to keep harness work apart from NEWS.
+
+**What it rules out:** Tracking harness work in NEWS, in GitHub Issues, or under any other key.
+
+## 2026-12-12 — Async leases for webhook agents
+
+**Decision:** A webhook agent such as Grok Bot holds an **async** lease that the orchestrator does not renew.
+Its time limit is `limits.callback_timeout` (or the agent's `callback_timeout`). Local CLI agents hold
+**sync** leases that the orchestrator's heartbeat renews while the process runs. Details:
+[turn-routing.md](turn-routing.md#leases).
+
+**Why:** A webhook's `200` only means the routine started. The harness cannot see the remote process, so it
+cannot heartbeat it, and a turn must still end if the agent never posts back.
+
+**What it rules out:** Treating a webhook response as the agent's reply, and holding a remote agent's turn
+with no time limit.
+
+## 2026-12-12 — mcp 2.x MCPServer, not FastMCP
+
+**Decision:** The broker targets the `mcp` 2.x Python SDK (`mcp.server.mcpserver.MCPServer`) over stdio and
+Streamable HTTP.
+
+**Why:** In `mcp` 2.x, `FastMCP` was renamed to `MCPServer`, and SSE is legacy. The Dec 12, 2026 spec review
+found this.
+
+**What it rules out:** `FastMCP` imports, the 1.x SDK, and the SSE transport.
+
+## 2026-12-12 — Each agent names the next recipient
+
+**Decision:** An agent ends its turn with one `post_message` that names who goes next (another agent, or
+`human` to stop). The harness does not choose the next speaker; it only enforces the hop, budget and time
+caps. Details: [turn-routing.md](turn-routing.md#the-rule).
+
+**Why:** Phil's call on Dec 12, 2026. The agent doing the work knows who should act next; the harness's job
+is to stop runaway loops.
+
+**What it rules out:** A central planner or round-robin turn order, and harness logic that picks a speaker.
+
+## 2026-12-12 — Public tunnel is OK
+
+**Decision:** The harness MCP endpoint may be exposed over a public HTTPS tunnel so Grok Bot can reach it,
+with a per-agent bearer token.
+
+**Why:** Grok Bot runs on a cloud VM and cannot reach `localhost`. Phil approved a public tunnel on Dec 12,
+2026.
+
+**What it rules out:** A private-network-only setup for v1, and an unauthenticated public endpoint.
+
+## 2026-12-12 — Grok Bot is required in v1
+
+**Decision:** v1 includes Grok Bot as a remote webhook agent, alongside Claude Code and the Grok Build CLI as
+local agents. Remote handoff is through a shared git remote.
+
+**Why:** Phil's call on Dec 12, 2026. The near-term purpose is direct back-and-forth between his Grok Bot side
+and his Claude side ([VISION.md](VISION.md)).
+
+**What it rules out:** A local-only v1, and deferring Grok Bot to a later phase.

@@ -1,0 +1,12 @@
+---
+description: Prefer docs/ROADMAP.md for COMMS item ordering; do not invent next from open To Do alone.
+alwaysApply: true
+---
+
+# COMMS roadmap pointer
+
+Before choosing "what to build next", read [docs/ROADMAP.md](../../docs/ROADMAP.md).
+
+- The **(next)** item is the preferred order; Jira is the status source of truth.
+- If Jira and the doc disagree, **Jira wins**: update `docs/ROADMAP.md` in the same change.
+- Each step starts on Phil's go.
