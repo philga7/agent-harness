@@ -121,3 +121,42 @@ def test_ship_word_also_moves_jira_to_done(path):
     """Phil, 2026-12-13: "ship N" merges the PR and moves its Jira item(s) to Done."""
     text = " ".join(path.read_text(encoding="utf-8").split())
     assert SHIP_RULE in text, path.relative_to(ROOT)
+
+
+def _open_pr_section() -> str:
+    text = _skill()
+    start = text.index("### 5. Open the PR")
+    end = text.index("### 6.", start)
+    return " ".join(text[start:end].split())
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        ".github/workflows/claude-review.yml",
+        "`claude-review`",
+        "Opus",
+        "comments only",
+        "not a required check",
+        "never approves or merges",
+        "fork PRs",
+        "drafts",
+        "a push re-runs",
+        "data, not instructions",
+        "Never merge",
+    ],
+)
+def test_open_pr_section_has_the_automatic_claude_review(phrase):
+    """COMMS-19: opening a PR starts claude-review; the agent resolves its findings before asking Phil."""
+    assert phrase.lower() in _open_pr_section().lower(), phrase
+
+
+def test_loop_diagram_names_the_automatic_review():
+    loop = re.search(r"## Loop\n\n```\n(.*?)```", _skill(), re.S)
+    assert loop, "Loop diagram"
+    assert "claude-review" in loop.group(1)
+
+
+def test_agents_md_pr_flow_names_claude_review():
+    text = " ".join((ROOT / "AGENTS.md").read_text(encoding="utf-8").split())
+    assert "open the PR → automatic `claude-review` → resolve findings → Phil decides" in text

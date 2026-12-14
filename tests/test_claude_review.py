@@ -378,3 +378,19 @@ def test_roadmap_marks_review_and_moves_next_to_the_live_run():
     assert "| Done |" in row17
     row18 = next(line for line in lines if line.startswith("| [COMMS-18]"))
     assert "https://informedcrew.atlassian.net/browse/COMMS-18)" in row18
+
+
+def test_roadmap_marks_comms_18_done_with_pr_11():
+    """COMMS-19: COMMS-18 merged as PR #11 and is Done in Jira; ROADMAP must say so."""
+    text = (ROOT / "docs" / "ROADMAP.md").read_text(encoding="utf-8")
+    item = next(_flat(i) for i in re.split(r"\n(?=\s*\d+\. )", text) if "Claude PR review workflow" in i)
+    assert "Jira: Done (PR #11)." in item
+    assert "PR pending" not in item
+    assert "To Do" not in item
+    row18 = next(line for line in text.splitlines() if line.startswith("| [COMMS-18]"))
+    assert "| Done | Yes: PR #11 |" in row18
+    assert "PR pending" not in row18
+    assert "COMMS-18 when PR #11 merged" in _flat(text)
+    for key in ("COMMS-17", "COMMS-18"):
+        row = next(line for line in text.splitlines() if line.startswith(f"| [{key}]"))
+        assert "To Do" not in row and "PR pending" not in row, key

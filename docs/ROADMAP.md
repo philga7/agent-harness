@@ -22,8 +22,7 @@ choices: [DECISIONS.md](DECISIONS.md). Target: [VISION.md](VISION.md).
    3. [COMMS-17](https://informedcrew.atlassian.net/browse/COMMS-17) — `@claude` build workflow (Small
       `builder-claude` tickets only): `.github/workflows/claude.yml`, job `claude-build`. Jira: Done (PR #10).
    4. [COMMS-18](https://informedcrew.atlassian.net/browse/COMMS-18) — Claude PR review workflow (comments
-      only, advisory): `.github/workflows/claude-review.yml`, job `claude-review`. Jira: To Do. Built, PR
-      pending.
+      only, advisory): `.github/workflows/claude-review.yml`, job `claude-review`. Jira: Done (PR #11).
 3. **(next)** Live runs with the real `claude` and `grok` binaries and a real Grok Bot routine over the tunnel,
    a Task under [COMMS-3](https://informedcrew.atlassian.net/browse/COMMS-3) (Phase 3). Phil runs these on his
    machine with his own keys. Not filed yet.
@@ -34,7 +33,7 @@ choices: [DECISIONS.md](DECISIONS.md). Target: [VISION.md](VISION.md).
 
 Jira status as of 2026-12-14. Phil moved the merged items to Done after PR #4. COMMS-3 stays open for the
 live run. COMMS-16 moved to Done when PR #6 merged, COMMS-8 when the first release succeeded (v0.1.0, PR #8),
-and COMMS-17 when PR #10 merged.
+COMMS-17 when PR #10 merged, and COMMS-18 when PR #11 merged.
 
 ### Epics
 
@@ -62,6 +61,6 @@ and COMMS-17 when PR #10 merged.
 | [COMMS-15](https://informedcrew.atlassian.net/browse/COMMS-15) | none | Repo setup for the ship loop (informed-news parity) | Done | Yes: PR #4 |
 | [COMMS-16](https://informedcrew.atlassian.net/browse/COMMS-16) | none | Main ruleset (informed-news parity) | Done | Yes: PR #6 |
 | [COMMS-17](https://informedcrew.atlassian.net/browse/COMMS-17) | none | @claude build workflow (informed-news parity) | Done | Yes: PR #10 |
-| [COMMS-18](https://informedcrew.atlassian.net/browse/COMMS-18) | none | Claude PR review workflow (informed-news parity) | To Do | No: PR pending |
+| [COMMS-18](https://informedcrew.atlassian.net/browse/COMMS-18) | none | Claude PR review workflow (informed-news parity) | Done | Yes: PR #11 |
 
 COMMS-15, COMMS-16, COMMS-17 and COMMS-18 have no parent epic in Jira. COMMS-4 (Phase 0) is the closest fit; that is Phil's call.
