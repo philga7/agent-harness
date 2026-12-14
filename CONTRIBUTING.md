@@ -90,6 +90,13 @@ scripts/apply-repo-settings.sh          # dry run: diff only
 scripts/apply-repo-settings.sh --apply  # Phil only
 ```
 
+## @claude build
+
+[`.github/workflows/claude.yml`](.github/workflows/claude.yml) (job `claude-build`) builds a Small COMMS
+ticket labeled `builder-claude` when the repo owner mentions `@claude` on an issue, comment or review and
+names the `COMMS-<n>` key. Claude opens a PR as `claude[bot]` and stops; Phil merges. Who may trigger it,
+what is eligible and what Claude may not do are in [AGENTS.md](AGENTS.md#claude-eligible-work).
+
 ## Release
 
 python-semantic-release runs on every push to `main` ([`.github/workflows/release.yml`](.github/workflows/release.yml),

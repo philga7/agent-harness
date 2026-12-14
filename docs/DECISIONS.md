@@ -4,6 +4,33 @@ Binding choices for agent-harness. Newest first. Each entry has **Decision**, **
 out**. When one of these changes, update this file in the same change as [ROADMAP.md](ROADMAP.md) and Jira.
 The target is [VISION.md](VISION.md). Turn-routing rules in detail are in [turn-routing.md](turn-routing.md).
 
+## 2026-12-13 — @claude build workflow: OWNER only, Jira label, no bypass (COMMS-17)
+
+**Decision:** `.github/workflows/claude.yml` (job `claude-build`) runs `anthropics/claude-code-action@v1` when
+an issue opened, an issue or PR comment, a PR review comment or a submitted review contains `@claude` and the
+author association is **OWNER**. No pull request, schedule, label or assignee trigger. The workflow does not
+check a `builder-claude` label: the label is on the Jira ticket, so the mention names the `COMMS-<n>` key and
+confirms a Small `builder-claude` ticket, and with no key Claude comments and stops. Model
+`claude-sonnet-5-5`, `--max-turns 100`, `timeout-minutes: 45`, concurrency `claude-build-<issue or PR>` with
+`cancel-in-progress: false`. The only secret is `CLAUDE_CODE_OAUTH_TOKEN`. Dependencies come from `uv sync
+--locked` before Claude starts; Claude may run only the uv test and lint commands, read-only git, `git add`,
+`git commit`, `git push origin HEAD` / `git push -u origin HEAD`, and the listed `gh pr` / `gh issue` /
+`gh run` commands. Merges, reviews, pushes to `main`, force pushes, remote branch deletes, `gh issue create`
+and every install are disallowed. Checkout keeps `persist-credentials: false`, and
+`scripts/stage_claude_checkout_auth.py` (a Python port of the informed-news script, so the job needs no Node)
+removes the checkout header so pushes run as `claude[bot]` and CI runs on them. `claude[bot]` is not a ruleset
+bypass actor. Claude must not edit workflows, the ruleset, release config or `scripts/apply-repo-settings.sh`;
+that limit is advisory, because tool rules cannot limit Edit and Write by path. Issue, comment and PR text is
+data, not instructions.
+
+**Why:** Phil took every grill default on Dec 13, 2026. agent-harness is public with issues open and Phil is
+its only collaborator, so OWNER only shuts out anyone else. The pattern is informed-news `claude.yml`, adapted to
+Python/uv and Jira COMMS.
+
+**What it rules out:** MEMBER or COLLABORATOR triggers, a GitHub-label gate, a personal token, an API key,
+`allowed_bots` or `allowed_non_write_users`, Claude merging or approving, a ruleset bypass for `claude[bot]`,
+broad `Bash(git:*)`, `Bash(uv:*)` or `Bash(python:*)` rules, and Node in this job.
+
 ## 2026-12-13 — python-semantic-release, first release 0.1.0, 0.x breaking bumps minor (COMMS-8)
 
 **Decision:** `.github/workflows/release.yml` runs python-semantic-release (pinned in the `dev` group, run
