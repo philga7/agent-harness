@@ -58,6 +58,37 @@ stops. It never approves, never merges and never enables auto-merge. Phil merges
 * If the work grows past Small, comment and stop instead of building.
 * The ship-loop conventions above apply unchanged.
 
+## When reviewing a PR
+
+Claude reports findings. It never approves or merges. Phil merges.
+
+The automatic job `claude-review` (`.github/workflows/claude-review.yml`, COMMS-18) runs on every non-draft pull
+request from this repository, including PRs opened by `claude[bot]` and Cursor agents. It is advisory and not a
+required check. It checks the diff against the acceptance criteria in the pull request body and the linked
+GitHub issue first, then checks the pull request against the list below. It has no Jira access and does not
+invent acceptance criteria. It posts pull request comments only (a summary and inline comments). It does not
+edit, commit, push, approve or merge. Its model is `claude-opus-5-5`.
+
+Which workflow runs when: `pull_request` events start only `claude-review`. An `@claude` mention starts only
+`claude-build` (`.github/workflows/claude.yml`), never a review. A pull request from a fork is skipped, because
+it gets no secrets.
+
+* The title is a Conventional Commit with every COMMS key in the scope (`ci(COMMS-18): ...`) and passes
+  `scripts/check_pr_title.py`.
+* The Approach (TDD or SDD) fits the ticket. An SDD plan under `.cursor/plans/` is deleted on the branch
+  before merge.
+* There is a failing test first, then the change that makes it pass.
+* Every test-plan item is ticked and backed by evidence. Post-merge items say "pending, Phil".
+* CI is green and the GitHub Actions run link is in the body. The CI item is not ticked without the link.
+* `docs/ROADMAP.md`, `docs/DECISIONS.md` and `docs/VISION.md` are updated in the same PR when it changes
+  order, status, a binding choice or the target.
+* `docs/turn-routing.md` changes in the same PR as any routing-rule change in `bus.py`, `db.py` or
+  `orchestrator.py`.
+* No secrets in the diff: no harness tokens, webhook URL or key, `.env` files, deploy keys or OAuth tokens.
+* Harness safety holds: no live harness runs, and tests use the fakes in `tests/fakes/`.
+* Discovered tickets are proposed in the body (type, epic, one line, why) or "None", never filed. Jira moves
+  are proposed, not made.
+
 ## Harness safety
 
 * No live harness runs: never run `harness send`, `start`, `approve`, `cancel` or `merge` against real agents

@@ -4,6 +4,35 @@ Binding choices for agent-harness. Newest first. Each entry has **Decision**, **
 out**. When one of these changes, update this file in the same change as [ROADMAP.md](ROADMAP.md) and Jira.
 The target is [VISION.md](VISION.md). Turn-routing rules in detail are in [turn-routing.md](turn-routing.md).
 
+## 2026-12-14 — Claude PR review: advisory, comments only, Opus, fork PRs skipped (COMMS-18)
+
+**Decision:** `.github/workflows/claude-review.yml` (job `claude-review`) runs `anthropics/claude-code-action@v1`
+on `pull_request` opened, synchronize, reopened and ready_for_review, and on nothing else. The job `if:` skips
+drafts and any PR whose head repository is not this repository: a fork PR gets no secrets, so it would only
+show a failed review. It reviews every other non-draft PR, including PRs opened by `claude[bot]` and Cursor
+agents: `allowed_bots: "cursor[bot],claude[bot],github-actions[bot]"`, set once, never `*`. Model
+`claude-opus-5-5` (the `claude-build` job stays on `claude-sonnet-5-5`). Workflow permissions are exactly
+`contents: read`, `pull-requests: write` and `id-token: write`; `additional_permissions` narrows the action's
+app token to contents read, pull_requests write and issues read. The only secret is `CLAUDE_CODE_OAUTH_TOKEN`.
+Two passes: the diff against the acceptance criteria in the PR body and the linked GitHub issue (no Jira
+access; with no criteria it says so and invents none), then the "When reviewing a PR" checklist in AGENTS.md.
+It posts a summary with `gh pr comment` and inline comments only. Allowed tools are `Read`, the inline comment
+tool, `gh pr comment`, `gh pr diff`, `gh pr view` and `gh issue view`; Edit, Write, NotebookEdit, `git add`,
+`git commit`, `git push`, `gh pr merge`, `gh pr review`, `gh pr edit`, `gh issue comment` and
+`gh issue create` are disallowed. `timeout-minutes: 30`; concurrency `claude-review-<PR number>` with
+`cancel-in-progress: true`, so a new push replaces the older review. It is not a required check: the ruleset
+file is unchanged. `claude.yml` is unchanged and listens to mentions only, so one `@claude` mention starts
+only `claude-build`, and a `pull_request` event starts only `claude-review`.
+
+**Why:** Phil took every grill default on Dec 14, 2026. The pattern is informed-news `claude-review.yml` and its
+2026-11-09 decision (builder on Sonnet, review on Opus), adapted to COMMS keys, TDD/SDD and
+`docs/turn-routing.md`. agent-harness is public, so fork PRs are possible and would fail on auth without the
+fork skip. The timeout and concurrency are new here: informed-news sets neither.
+
+**What it rules out:** Approving, merging, editing, committing or pushing from the review; making it a required
+check; Jira access in the review; `pull_request_target`, mention, comment, review, issue or schedule triggers
+for the review; `allowed_bots: "*"`; an API key or personal token; and reviewing fork PRs with secrets.
+
 ## 2026-12-13 — @claude build workflow: OWNER only, Jira label, no bypass (COMMS-17)
 
 **Decision:** `.github/workflows/claude.yml` (job `claude-build`) runs `anthropics/claude-code-action@v1` when

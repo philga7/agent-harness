@@ -20,19 +20,21 @@ choices: [DECISIONS.md](DECISIONS.md). Target: [VISION.md](VISION.md).
       [COMMS-8](https://informedcrew.atlassian.net/browse/COMMS-8). Jira: Done (PR #8; v0.1.0 released
       2026-12-13). Uses the `RELEASE_DEPLOY_KEY` secret and the COMMS-16 DeployKey bypass.
    3. [COMMS-17](https://informedcrew.atlassian.net/browse/COMMS-17) — `@claude` build workflow (Small
-      `builder-claude` tickets only): `.github/workflows/claude.yml`, job `claude-build`. Jira: To Do. Built,
-      PR pending.
-   4. **(next)** Claude PR review workflow (comments only). Not filed yet.
-3. Live runs with the real `claude` and `grok` binaries and a real Grok Bot routine over the tunnel. Phil runs
-   these on his machine with his own keys. Not filed yet.
+      `builder-claude` tickets only): `.github/workflows/claude.yml`, job `claude-build`. Jira: Done (PR #10).
+   4. [COMMS-18](https://informedcrew.atlassian.net/browse/COMMS-18) — Claude PR review workflow (comments
+      only, advisory): `.github/workflows/claude-review.yml`, job `claude-review`. Jira: To Do. Built, PR
+      pending.
+3. **(next)** Live runs with the real `claude` and `grok` binaries and a real Grok Bot routine over the tunnel,
+   a Task under [COMMS-3](https://informedcrew.atlassian.net/browse/COMMS-3) (Phase 3). Phil runs these on his
+   machine with his own keys. Not filed yet.
 4. Phase 4 extras: [COMMS-5](https://informedcrew.atlassian.net/browse/COMMS-5) (OpenAI-compatible adapter
    and other optional work).
 
 ## All COMMS items
 
-Jira status as of 2026-12-13, after v0.1.0 was released (PR #8). Phil moved the merged items to Done after
-PR #4. COMMS-3 stays open for the live run. COMMS-16 moved to Done when PR #6 merged, and COMMS-8 when the
-first release succeeded.
+Jira status as of 2026-12-14. Phil moved the merged items to Done after PR #4. COMMS-3 stays open for the
+live run. COMMS-16 moved to Done when PR #6 merged, COMMS-8 when the first release succeeded (v0.1.0, PR #8),
+and COMMS-17 when PR #10 merged.
 
 ### Epics
 
@@ -59,6 +61,7 @@ first release succeeded.
 | [COMMS-14](https://informedcrew.atlassian.net/browse/COMMS-14) | COMMS-1 | Test lock contention, stale tokens and worktree lifecycle | Done | Yes: PR #1 |
 | [COMMS-15](https://informedcrew.atlassian.net/browse/COMMS-15) | none | Repo setup for the ship loop (informed-news parity) | Done | Yes: PR #4 |
 | [COMMS-16](https://informedcrew.atlassian.net/browse/COMMS-16) | none | Main ruleset (informed-news parity) | Done | Yes: PR #6 |
-| [COMMS-17](https://informedcrew.atlassian.net/browse/COMMS-17) | none | @claude build workflow (informed-news parity) | To Do | No: PR pending |
+| [COMMS-17](https://informedcrew.atlassian.net/browse/COMMS-17) | none | @claude build workflow (informed-news parity) | Done | Yes: PR #10 |
+| [COMMS-18](https://informedcrew.atlassian.net/browse/COMMS-18) | none | Claude PR review workflow (informed-news parity) | To Do | No: PR pending |
 
-COMMS-15, COMMS-16 and COMMS-17 have no parent epic in Jira. COMMS-4 (Phase 0) is the closest fit; that is Phil's call.
+COMMS-15, COMMS-16, COMMS-17 and COMMS-18 have no parent epic in Jira. COMMS-4 (Phase 0) is the closest fit; that is Phil's call.
