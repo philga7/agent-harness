@@ -730,5 +730,5 @@ def test_roadmap_marks_the_build_item_and_moves_next():
     build = next(line for line in text.splitlines() if "`@claude` build workflow" in line)
     assert "COMMS-17" in build
     assert "(next)" not in build
-    review = next(line for line in text.splitlines() if "Claude PR review workflow" in line)
-    assert "**(next)**" in review
+    # COMMS-18 moved (next) past the review item; tests/test_claude_review.py checks where it went.
+    assert "(next)" in text

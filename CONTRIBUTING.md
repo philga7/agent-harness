@@ -97,6 +97,15 @@ ticket labeled `builder-claude` when the repo owner mentions `@claude` on an iss
 names the `COMMS-<n>` key. Claude opens a PR as `claude[bot]` and stops; Phil merges. Who may trigger it,
 what is eligible and what Claude may not do are in [AGENTS.md](AGENTS.md#claude-eligible-work).
 
+## Claude review
+
+[`.github/workflows/claude-review.yml`](.github/workflows/claude-review.yml) (job `claude-review`) reviews every
+non-draft pull request from this repository on open, push, reopen and ready for review. It checks the diff
+against the acceptance criteria in the PR body and linked issue, then against
+[When reviewing a PR](AGENTS.md#when-reviewing-a-pr), and posts comments only. It is advisory and not a
+required check: it never approves or merges, and a PR can merge while it is still running or after it fails.
+Fork PRs are skipped. An `@claude` mention starts only `claude-build`, never a review.
+
 ## Release
 
 python-semantic-release runs on every push to `main` ([`.github/workflows/release.yml`](.github/workflows/release.yml),
