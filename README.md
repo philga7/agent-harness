@@ -84,6 +84,10 @@ If its process exits without calling `post_message`, its final output goes to yo
 `localhost`. The harness wakes it through a routine webhook, swaps code through a shared git remote, and
 takes its reply over MCP behind a tunnel. Setup: [docs/grok-bot.md](docs/grok-bot.md).
 
+**Live run.** To try all of this with the real `claude`, `grok` and Grok Bot, follow the runbook in
+[docs/live-run.md](docs/live-run.md). Its smoke check, `scripts/live_smoke.py`, confirms that the endpoint
+rejects requests without a valid token.
+
 ## Example: Grok Bot drafts, Claude Code reviews and tests
 
 ```bash
