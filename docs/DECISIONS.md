@@ -4,6 +4,29 @@ Binding choices for agent-harness. Newest first. Each entry has **Decision**, **
 out**. When one of these changes, update this file in the same change as [ROADMAP.md](ROADMAP.md) and Jira.
 The target is [VISION.md](VISION.md). Turn-routing rules in detail are in [turn-routing.md](turn-routing.md).
 
+## 2026-12-15 — Live runs are Phil's hand step; the kit is tested locally (COMMS-20)
+
+**Decision:** COMMS-20 ships only the live-run kit: the runbook [live-run.md](live-run.md), the smoke check
+`scripts/live_smoke.py` and the record template [live-run-record.md](live-run-record.md). Phil runs the live
+steps by hand after merge, on his machine with his own keys, and records the run in a small follow-up docs PR
+at `docs/live-runs/<date>.md` with tokens redacted. CI tests `live_smoke.py` only against a local server the
+test starts itself (`tests/test_live_smoke.py`), never against a tunnel or a real agent. The smoke check sends
+an MCP `initialize` with no token, a random wrong token, and optionally a valid token read from the env var
+named by `--token-env` (default `HARNESS_SMOKE_TOKEN`). It expects 401, 401 and a 2xx, prints PASS/FAIL/SKIP
+and status codes only, refuses URLs with credentials, uses `httpx` (no new dependency), starts no thread and
+sends no webhook. The callback timeout is shown live in runbook step D and covered in CI by
+`test_async_callback_timeout_pauses`. The runbook documents both tunnels from [grok-bot.md](grok-bot.md)
+(cloudflared quick tunnel and Tailscale Funnel), keeps `server.host: 127.0.0.1` and sets `server.public_url`
+to the tunnel URL plus `/mcp`. COMMS-3 stays To Do until a recorded run shows both of its exit conditions.
+
+**Why:** Phil took every grill default on Dec 15, 2026. A live run needs Phil's keys, his tunnel and his Grok
+Bot routine, and agents must never run the harness against real agents ([AGENTS.md](../AGENTS.md#harness-safety)).
+Splitting the kit from the run keeps the PR reviewable and testable in CI.
+
+**What it rules out:** an agent or CI running the live steps; a smoke check that prints tokens, headers, URLs
+or response bodies; product code changes under `src/` in COMMS-20; moving COMMS-3 to Done before the run is
+recorded.
+
 ## 2026-12-14 — Claude PR review: advisory, comments only, Opus, fork PRs skipped (COMMS-18)
 
 **Decision:** `.github/workflows/claude-review.yml` (job `claude-review`) runs `anthropics/claude-code-action@v1`

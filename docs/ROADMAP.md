@@ -23,17 +23,21 @@ choices: [DECISIONS.md](DECISIONS.md). Target: [VISION.md](VISION.md).
       `builder-claude` tickets only): `.github/workflows/claude.yml`, job `claude-build`. Jira: Done (PR #10).
    4. [COMMS-18](https://informedcrew.atlassian.net/browse/COMMS-18) — Claude PR review workflow (comments
       only, advisory): `.github/workflows/claude-review.yml`, job `claude-review`. Jira: Done (PR #11).
-3. **(next)** Live runs with the real `claude` and `grok` binaries and a real Grok Bot routine over the tunnel,
-   a Task under [COMMS-3](https://informedcrew.atlassian.net/browse/COMMS-3) (Phase 3). Phil runs these on his
-   machine with his own keys. Not filed yet.
+3. **(next)** Live runs with the real `claude` and `grok` binaries and a real Grok Bot routine over the tunnel:
+   [COMMS-20](https://informedcrew.atlassian.net/browse/COMMS-20), a Task under
+   [COMMS-3](https://informedcrew.atlassian.net/browse/COMMS-3) (Phase 3). Kit built in PR #13:
+   runbook [live-run.md](live-run.md), smoke check `scripts/live_smoke.py` and record template
+   [live-run-record.md](live-run-record.md). Run pending: Phil runs it on his machine with his own keys and
+   records it in `docs/live-runs/<date>.md`; COMMS-3 stays To Do until that run shows both exit conditions.
 4. Phase 4 extras: [COMMS-5](https://informedcrew.atlassian.net/browse/COMMS-5) (OpenAI-compatible adapter
    and other optional work).
 
 ## All COMMS items
 
-Jira status as of 2026-12-14. Phil moved the merged items to Done after PR #4. COMMS-3 stays open for the
+Jira status as of 2026-12-15. Phil moved the merged items to Done after PR #4. COMMS-3 stays open for the
 live run. COMMS-16 moved to Done when PR #6 merged, COMMS-8 when the first release succeeded (v0.1.0, PR #8),
-COMMS-17 when PR #10 merged, and COMMS-18 when PR #11 merged.
+COMMS-17 when PR #10 merged, COMMS-18 when PR #11 merged, and COMMS-19 when PR #12 merged. COMMS-20 is the
+live-run Task under COMMS-3.
 
 ### Epics
 
@@ -62,5 +66,7 @@ COMMS-17 when PR #10 merged, and COMMS-18 when PR #11 merged.
 | [COMMS-16](https://informedcrew.atlassian.net/browse/COMMS-16) | none | Main ruleset (informed-news parity) | Done | Yes: PR #6 |
 | [COMMS-17](https://informedcrew.atlassian.net/browse/COMMS-17) | none | @claude build workflow (informed-news parity) | Done | Yes: PR #10 |
 | [COMMS-18](https://informedcrew.atlassian.net/browse/COMMS-18) | none | Claude PR review workflow (informed-news parity) | Done | Yes: PR #11 |
+| [COMMS-19](https://informedcrew.atlassian.net/browse/COMMS-19) | none | ROADMAP and ship-loop skill name the claude-review step | Done | Yes: PR #12 |
+| [COMMS-20](https://informedcrew.atlassian.net/browse/COMMS-20) | COMMS-3 | Live-run kit: runbook, smoke check and run-record template | To Do | Kit: PR #13; live run pending (Phil) |
 
-COMMS-15, COMMS-16, COMMS-17 and COMMS-18 have no parent epic in Jira. COMMS-4 (Phase 0) is the closest fit; that is Phil's call.
+COMMS-15 through COMMS-19 have no parent epic in Jira. COMMS-4 (Phase 0) is the closest fit; that is Phil's call.

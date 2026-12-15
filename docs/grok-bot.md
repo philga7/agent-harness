@@ -63,3 +63,8 @@ Grok Bot needs push access to the git remote (its GitHub integration, or a deplo
   run, so `max_hops` also caps Grok usage.
 * A `200` from the webhook only means a run started. If Grok never calls back, the lease expires after
   `callback_timeout` and the thread pauses for you (`harness approve` to retry).
+
+## Live run
+
+The end-to-end check with the real routine, including a smoke check that an unauthenticated request gets
+401 through the tunnel, is in [live-run.md](live-run.md).
