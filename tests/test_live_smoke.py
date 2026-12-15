@@ -175,3 +175,27 @@ async def test_valid_token_check_closes_the_mcp_session_it_opened(bus, capsys):
     assert code == 0, capsys.readouterr().out
     deletes = [status for method, status in seen if method == "DELETE"]
     assert deletes and all(200 <= s < 300 for s in deletes), seen
+
+
+async def test_a_failed_session_close_does_not_fail_the_valid_token_check(capsys):
+    smoke = _load()
+
+    async def slow_delete_app(scope: dict, receive: Any, send: Any) -> None:
+        if scope["type"] != "http":
+            return
+        auth = dict(scope["headers"]).get(b"authorization", b"")
+        if auth != b"Bearer good":
+            await send({"type": "http.response.start", "status": 401, "headers": []})
+        elif scope["method"] == "DELETE":
+            await asyncio.sleep(3)  # longer than --timeout: the close times out
+            await send({"type": "http.response.start", "status": 200, "headers": []})
+        else:
+            headers = [(b"mcp-session-id", b"s1")]
+            await send({"type": "http.response.start", "status": 200, "headers": headers})
+        await send({"type": "http.response.body", "body": b"{}"})
+
+    async with _serve(slow_delete_app) as url:
+        code = await _run(smoke.main, ["--url", url, "--timeout", "1"], {"HARNESS_SMOKE_TOKEN": "good"})
+    text = capsys.readouterr().out
+    assert code == 0, text
+    assert any("valid token" in line and "PASS" in line and "200" in line for line in text.splitlines()), text

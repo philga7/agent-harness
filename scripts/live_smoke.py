@@ -49,12 +49,15 @@ def _status(client: httpx.Client, url: str, token: str | None) -> int | str:
         with client.stream("POST", url, json=INITIALIZE, headers=headers) as r:
             status = r.status_code  # the body is never read or printed
             session = r.headers.get("mcp-session-id")
-        if session and token is not None:
-            # Close the MCP session that initialize opened, so runs leave nothing behind on the server.
-            client.delete(url, headers={**headers, "mcp-session-id": session})
-        return status
     except (httpx.HTTPError, httpx.InvalidURL, httpx.StreamError) as exc:
         return type(exc).__name__  # never the message: it can quote the URL
+    if session and token is not None:
+        # Best effort: close the MCP session that initialize opened. Only initialize's status counts.
+        try:
+            client.delete(url, headers={**headers, "mcp-session-id": session})
+        except (httpx.HTTPError, httpx.StreamError):
+            pass
+    return status
 
 
 def _line(name: str, verdict: str, detail: str) -> None:
