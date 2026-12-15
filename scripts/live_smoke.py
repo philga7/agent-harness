@@ -98,11 +98,11 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
             failed |= not ok
             _line(name, "PASS" if ok else "FAIL", f"status {status} (expected 401)")
 
-        token = env.get(args.token_env) or None
+        token = (env.get(args.token_env) or "").strip() or None
         if token is None:
             _line("valid token", "SKIP", f"{args.token_env} is not set")
         else:
-            status = _status(client, args.url, token.strip())
+            status = _status(client, args.url, token)
             ok = isinstance(status, int) and 200 <= status < 300
             failed |= not ok
             hint = ""

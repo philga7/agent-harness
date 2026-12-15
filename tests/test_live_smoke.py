@@ -199,3 +199,12 @@ async def test_a_failed_session_close_does_not_fail_the_valid_token_check(capsys
     text = capsys.readouterr().out
     assert code == 0, text
     assert any("valid token" in line and "PASS" in line and "200" in line for line in text.splitlines()), text
+
+
+async def test_a_whitespace_only_token_is_skipped_not_sent(bus, capsys):
+    smoke = _load()
+    async with _serve(http_app(bus)) as url:
+        code = await _run(smoke.main, ["--url", url], {"HARNESS_SMOKE_TOKEN": " \n"})
+    text = capsys.readouterr().out
+    assert code == 0, text
+    assert any("valid token" in line and "SKIP" in line for line in text.splitlines()), text
