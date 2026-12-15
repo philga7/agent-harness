@@ -134,9 +134,14 @@ async def test_an_unreachable_endpoint_fails_and_exits_non_zero(capsys):
 
 @pytest.mark.parametrize(
     "url",
-    ["https://user:secret@example.com/mcp", "ftp://example.com/mcp", "example.com/mcp"],
+    [
+        "https://user:secret@example.com/mcp",
+        "ftp://example.com/mcp",
+        "example.com/mcp",
+        "http://127.0.0.1:99999/secret",
+    ],
 )
-def test_refuses_urls_with_credentials_or_a_non_http_scheme(url, capsys):
+def test_refuses_urls_with_credentials_a_bad_port_or_a_non_http_scheme(url, capsys):
     smoke = _load()
     with pytest.raises(SystemExit) as exc:
         smoke.main(["--url", url], {})
@@ -149,3 +154,24 @@ def test_script_starts_no_thread_and_sends_no_webhook():
     source = SCRIPT.read_text(encoding="utf-8")
     for forbidden in ("agent_harness", "post_message", "start_thread", "WEBHOOK", "subprocess"):
         assert forbidden not in source, forbidden
+
+
+async def test_valid_token_check_closes_the_mcp_session_it_opened(bus, capsys):
+    smoke = _load()
+    token = await issue_token(bus.db, "remote")
+    inner = http_app(bus)
+    seen: list[tuple[str, int]] = []
+
+    async def recording(scope: dict, receive: Any, send: Any) -> None:
+        async def send_and_record(message: dict) -> None:
+            if message["type"] == "http.response.start":
+                seen.append((scope["method"], message["status"]))
+            await send(message)
+
+        await inner(scope, receive, send_and_record if scope["type"] == "http" else send)
+
+    async with _serve(recording) as url:
+        code = await _run(smoke.main, ["--url", url], {"HARNESS_SMOKE_TOKEN": token})
+    assert code == 0, capsys.readouterr().out
+    deletes = [status for method, status in seen if method == "DELETE"]
+    assert deletes and all(200 <= s < 300 for s in deletes), seen

@@ -12,7 +12,8 @@ Checks, each one HTTP POST of an MCP ``initialize`` request:
 
 It prints one line per check with PASS, FAIL or SKIP and the HTTP status code only. It never prints a
 header, a token, the URL or a response body, and exits 1 if any check fails. ``initialize`` opens an MCP
-session and nothing else: it starts no thread, claims no turn and sends no webhook. See docs/live-run.md.
+session, which the script closes again with a DELETE; it starts no thread, claims no turn and sends no
+webhook. See docs/live-run.md.
 """
 
 from __future__ import annotations
@@ -46,9 +47,14 @@ def _status(client: httpx.Client, url: str, token: str | None) -> int | str:
         headers["authorization"] = f"Bearer {token}"
     try:
         with client.stream("POST", url, json=INITIALIZE, headers=headers) as r:
-            return r.status_code  # the body is never read or printed
-    except httpx.HTTPError as exc:
-        return type(exc).__name__
+            status = r.status_code  # the body is never read or printed
+            session = r.headers.get("mcp-session-id")
+        if session and token is not None:
+            # Close the MCP session that initialize opened, so runs leave nothing behind on the server.
+            client.delete(url, headers={**headers, "mcp-session-id": session})
+        return status
+    except (httpx.HTTPError, httpx.InvalidURL, httpx.StreamError) as exc:
+        return type(exc).__name__  # never the message: it can quote the URL
 
 
 def _line(name: str, verdict: str, detail: str) -> None:
@@ -67,6 +73,10 @@ def _parse(argv: Sequence[str] | None) -> argparse.Namespace:
     args = p.parse_args(argv)
     parts = urlsplit(args.url)
     # Never echo the URL back: it may carry credentials.
+    try:
+        _ = parts.port  # raises ValueError for a port out of range
+    except ValueError:
+        p.error("--url has an invalid port")
     if parts.scheme not in ("http", "https") or not parts.hostname:
         p.error("--url must be an http:// or https:// URL")
     if parts.username is not None or parts.password is not None:
